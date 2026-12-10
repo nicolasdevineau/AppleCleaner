@@ -46,7 +46,7 @@ Thanks for helping make Pearcleaner better! Before you submit your issue, please
 
 <!-- 
  1. Open the Terminal app and run the following command: 
-    log stream --level debug --style compact --predicate 'subsystem == "com.alienator88.Pearcleaner"'
+    log stream --level debug --style compact --predicate 'subsystem == "com.nicolasdevineau.Pearcleaner"'
  2. Launch Pearcleaner to reproduce the startup issue
  3. Copy the logs below from Terminal
   -->

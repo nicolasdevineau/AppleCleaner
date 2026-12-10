@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.alienator88.Pearcleaner</string>
+		<string>group.com.nicolasdevineau.Pearcleaner</string>
 	</array>
 </dict>
 </plist>
