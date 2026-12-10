@@ -117,7 +117,7 @@ public class PermissionManager: ObservableObject {
                 DispatchQueue.main.async {
                     completion(true)  // Full Disk Access is granted
                 }
-            } catch let error {
+            } catch {
                 DispatchQueue.main.async {
                     printOS("Full Disk Permission: ❌")
                     completion(false)  // Full Disk Access is denied
