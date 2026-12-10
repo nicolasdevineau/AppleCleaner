@@ -117,7 +117,7 @@ class IOSAppInstaller {
         progress(0.95, "Installing...")
 
         // Remove entire temp directory (includes extracted IPA and hard link)
-        let tempDir = "/tmp/applecleaner-ios-\(adamID)"
+        let tempDir = privateTempPath("applecleaner-ios-\(adamID)")
         if FileManager.default.fileExists(atPath: tempDir) {
             try? FileManager.default.removeItem(atPath: tempDir)
         }
@@ -163,7 +163,7 @@ class IOSAppInstaller {
     /// Extract IPA to temp directory
     private static func extractIPA(ipaPath: String, adamID: UInt64) async throws -> URL {
 
-        let extractDir = URL(fileURLWithPath: "/tmp/applecleaner-ios-\(adamID)/extracted")
+        let extractDir = URL(fileURLWithPath: privateTempPath("applecleaner-ios-\(adamID)/extracted"))
 
         // Create extraction directory
         try FileManager.default.createDirectory(at: extractDir, withIntermediateDirectories: true)
@@ -349,7 +349,7 @@ class IOSAppInstaller {
         adamID: UInt64
     ) throws -> URL {
 
-        let wrapperDir = URL(fileURLWithPath: "/tmp/applecleaner-ios-\(adamID)/Wrapper")
+        let wrapperDir = URL(fileURLWithPath: privateTempPath("applecleaner-ios-\(adamID)/Wrapper"))
         try FileManager.default.createDirectory(at: wrapperDir, withIntermediateDirectories: true)
 
         // Copy extracted app to Wrapper/
@@ -384,7 +384,8 @@ class IOSAppInstaller {
         let normalizedPath = normalizeToOuterWrapper(existingAppPath)
 
         let oldWrapper = normalizedPath.appendingPathComponent("Wrapper")
-        let backupWrapper = URL(fileURLWithPath: "/tmp/applecleaner-ios-backup-\(UUID().uuidString)")
+        // Backup next to the original (root-owned app folder), not in a shared /tmp.
+        let backupWrapper = normalizedPath.appendingPathComponent("Wrapper.applecleaner-backup-\(UUID().uuidString)")
         let symlinkPath = normalizedPath.appendingPathComponent("WrappedBundle")
 
         // Script 1: Atomic replacement (all commands chained with &&)

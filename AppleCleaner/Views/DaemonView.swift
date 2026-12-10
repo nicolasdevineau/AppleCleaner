@@ -105,51 +105,11 @@ struct DaemonView: View {
     }
 
     private func isItemRunning(_ item: LaunchItem) -> Bool {
-        // An item is running if it's loaded AND has a PID (same logic as friendlyStatus)
-        if item.status == "Not Loaded" {
-            return false
-        }
-        
-        if let statusCode = Int(item.status), statusCode == 0 {
-            return item.pid != nil && item.pid != "-" && !item.pid!.isEmpty
-        }
-        
-        return false
+        LaunchStatusInfo(status: item.status, pid: item.pid).isRunning
     }
     
     private func friendlyStatus(for item: LaunchItem) -> String {
-        // Handle our custom "Not Loaded" status first
-        if item.status == "Not Loaded" {
-            return "Not Loaded"
-        }
-        
-        // Check if it's a numeric status code
-        if let statusCode = Int(item.status) {
-            switch statusCode {
-            case 0:
-                // If it has a PID, it's running, otherwise it's just loaded but not active
-                if item.pid != nil && item.pid != "-" && !item.pid!.isEmpty {
-                    return "Running"
-                } else {
-                    return "Loaded"
-                }
-            case -1:
-                return "Error (Exit -1)"
-            case -2:
-                return "Error (Exit -2)"
-            case -3:
-                return "Error (Exit -3)"
-            default:
-                if statusCode > 0 {
-                    return "Error (Exit \(statusCode))"
-                } else {
-                    return "Error (\(statusCode))"
-                }
-            }
-        }
-        
-        // Handle text status (shouldn't happen with new logic, but just in case)
-        return item.status.capitalized
+        LaunchStatusInfo(status: item.status, pid: item.pid).text
     }
     
     var body: some View {
@@ -580,10 +540,20 @@ struct DaemonView: View {
             parseStatusOutput(userResult.1, into: &statusMap, context: "user")
         }
         
-        // Get system context services (requires sudo for full access)
-        let systemResult = runDirectShellCommand(command: "sudo launchctl list")
-        if systemResult.0 {
-            parseStatusOutput(systemResult.1, into: &statusMap, context: "system")
+        // System domain services: `launchctl list` must run as root to see them. The old
+        // `sudo launchctl list` always failed without a terminal, so every system daemon showed
+        // as "Not Loaded". Ask the helper (read-only typed call) when it is installed.
+        if HelperToolManager.shared.isHelperToolInstalled {
+            final class ResultBox: @unchecked Sendable { var value: (Bool, String) = (false, "") }
+            let box = ResultBox()
+            let semaphore = DispatchSemaphore(value: 0)
+            Task.detached {
+                box.value = await HelperToolManager.shared.listSystemServices()
+                semaphore.signal()
+            }
+            if semaphore.wait(timeout: .now() + 10) == .success, box.value.0 {
+                parseStatusOutput(box.value.1, into: &statusMap, context: "system")
+            }
         }
         
         return statusMap
@@ -887,9 +857,10 @@ struct LaunchItemRowView: View {
     }
 
     private var statusColor: Color {
-        if item.status.lowercased().contains("error") || (item.status != "Not Loaded" && item.status != "0" && Int(item.status) != nil && Int(item.status)! != 0) {
+        let info = LaunchStatusInfo(status: item.status, pid: item.pid)
+        if info.isError {
             return .red
-        } else if item.pid != nil && item.pid != "-" && !item.pid!.isEmpty {
+        } else if info.isRunning {
             return .green  // Actually running (has PID)
         } else if isLoaded {
             return .blue   // Loaded but not running
@@ -907,51 +878,28 @@ struct LaunchItemRowView: View {
     }
     
     private func friendlyStatus(for item: LaunchItem) -> String {
-        // Handle our custom "Not Loaded" status first
-        if item.status == "Not Loaded" {
-            return "Not Loaded"
-        }
-
-        // Check if it's a numeric status code
-        if let statusCode = Int(item.status) {
-            switch statusCode {
-            case 0:
-                // If it has a PID, it's running, otherwise it's just loaded but not active
-                if item.pid != nil && item.pid != "-" && !item.pid!.isEmpty {
-                    return "Running"
-                } else {
-                    return "Loaded"
-                }
-            case -1:
-                return "Error (Exit -1)"
-            case -2:
-                return "Error (Exit -2)"
-            case -3:
-                return "Error (Exit -3)"
-            default:
-                if statusCode > 0 {
-                    return "Error (Exit \(statusCode))"
-                } else {
-                    return "Error (\(statusCode))"
-                }
-            }
-        }
-
-        // Handle text status (shouldn't happen with new logic, but just in case)
-        return item.status.capitalized
+        LaunchStatusInfo(status: item.status, pid: item.pid).text
     }
 
     private func performLaunchctlAction(_ action: String, showConfirmation: Bool) {
         let actionText = action.capitalized
         let message = "Are you sure you want to \(action) '\(item.label)'?"
         
+        // Ignore a second click while a confirmation or an action is already pending
+        // (two stacked confirmations could run the same action twice).
+        guard !isPerformingAction else { return }
+
         if showConfirmation {
+            isPerformingAction = true   // disables the buttons until the alert is answered
             showCustomAlert(
                 title: "Confirm \(actionText)",
                 message: message,
                 style: .warning,
                 onOk: {
                     executeLaunchctlCommand(action)
+                },
+                onCancel: {
+                    isPerformingAction = false
                 }
             )
         } else {
@@ -1098,3 +1046,50 @@ private func runDirectShellCommand(command: String) -> (Bool, String) {
     return (task.terminationStatus == 0, output)
 }
 
+// MARK: - launchctl list status
+
+/// Interprets one `launchctl list` row. Column 1 is the PID ("-" when not running), column 2
+/// the last exit status: positive = exit code, negative = terminated by that signal.
+/// Before, any non-zero value was shown as an error, so a service restarted with
+/// `kickstart -k` (old instance stopped by SIGTERM) appeared as "Error (-15)" while running.
+struct LaunchStatusInfo {
+    let text: String
+    let isRunning: Bool
+    let isError: Bool
+
+    static let normalStopSignals: Set<Int> = [1, 2, 9, 15]   // HUP, INT, KILL, TERM
+    static let signalNames: [Int: String] = [1: "SIGHUP", 2: "SIGINT", 3: "SIGQUIT", 4: "SIGILL", 5: "SIGTRAP",
+                                             6: "SIGABRT", 9: "SIGKILL", 10: "SIGBUS", 11: "SIGSEGV", 15: "SIGTERM"]
+
+    init(status: String, pid: String?) {
+        if status == "Not Loaded" {
+            self.init(text: "Not Loaded", isRunning: false, isError: false); return
+        }
+        let hasPID = pid != nil && pid != "-" && !(pid ?? "").isEmpty
+        if hasPID {
+            self.init(text: "Running", isRunning: true, isError: false); return
+        }
+        guard let code = Int(status) else {
+            self.init(text: status.capitalized, isRunning: false, isError: false); return
+        }
+        if code == 0 {
+            self.init(text: "Loaded", isRunning: false, isError: false)
+        } else if code > 0 {
+            self.init(text: "Error (Exit \(code))", isRunning: false, isError: true)
+        } else {
+            let signal = -code
+            let name = LaunchStatusInfo.signalNames[signal] ?? "signal \(signal)"
+            if LaunchStatusInfo.normalStopSignals.contains(signal) {
+                self.init(text: "Loaded (stopped by \(name))", isRunning: false, isError: false)
+            } else {
+                self.init(text: "Crashed (\(name))", isRunning: false, isError: true)
+            }
+        }
+    }
+
+    private init(text: String, isRunning: Bool, isError: Bool) {
+        self.text = text
+        self.isRunning = isRunning
+        self.isError = isError
+    }
+}

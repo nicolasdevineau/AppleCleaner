@@ -13,7 +13,6 @@ struct HelperSettingsTab: View {
     @Environment(\.colorScheme) var colorScheme
     @ObservedObject private var helperToolManager = HelperToolManager.shared
     @State private var commandOutput: String = "Command output will display here"
-    @State private var commandToRun: String = "whoami"
     @State private var showTestingUI: Bool = false
 
     var body: some View {
@@ -105,40 +104,22 @@ struct HelperSettingsTab: View {
             }, content: {
                 VStack {
 
-                    Picker("Example privileged commands", selection: $commandToRun) {
-                        Text(verbatim: "whoami").tag("whoami")
-                        Text(verbatim: "systemsetup -getsleep").tag("systemsetup -getsleep")
-                        Text(verbatim: "systemsetup -getcomputername").tag("systemsetup -getcomputername")
-                    }
-                    .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
-                    .pickerStyle(MenuPickerStyle())
-                    .onChange(of: commandToRun) { newValue in
-                        if helperToolManager.isHelperToolInstalled {
-                            Task {
-                                let (success, output) = await helperToolManager.runCommand(commandToRun)
-                                if success {
-                                    commandOutput = output
-                                } else {
-                                    commandOutput = "Error: \(output)"
+                    // The helper no longer runs shell commands: this only asks it who it runs as.
+                    Text(verbatim: "whoami")
+                        .font(.system(.body, design: .monospaced))
+                        .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .onAppear {
+                            if helperToolManager.isHelperToolInstalled {
+                                Task {
+                                    let (success, output) = await helperToolManager.whoAmI()
+                                    commandOutput = success ? output : "Error: \(output)"
                                 }
                             }
                         }
-                    }
-                    .onAppear{
-                        if helperToolManager.isHelperToolInstalled {
-                            Task {
-                                let (success, output) = await helperToolManager.runCommand(commandToRun)
-                                if success {
-                                    commandOutput = output
-                                } else {
-                                    commandOutput = "Error: \(output)"
-                                }
-                            }
-                        }
-                    }
 
                     // Free-form root command field removed in this fork: it let anything typed here
-                    // run as root. Only the fixed example commands above can be run.
+                    // run as root.
 
                     ScrollView {
                         Text(commandOutput)
@@ -168,7 +149,7 @@ struct HelperSettingsTab: View {
             }
             if helperToolManager.isHelperToolInstalled && showTestingUI {
                 Task {
-                    let (success, output) = await helperToolManager.runCommand(commandToRun)
+                    let (success, output) = await helperToolManager.whoAmI()
                     if success {
                         commandOutput = output
                     } else {

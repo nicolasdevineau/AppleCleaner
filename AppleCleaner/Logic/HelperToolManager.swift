@@ -14,7 +14,11 @@ extension Notification.Name {
 
 @objc(HelperToolProtocol)
 public protocol HelperToolProtocol {
-    func runCommand(command: String, withReply reply: @escaping (Bool, String) -> Void)
+    /// Returns the effective user name of the helper ("root" when it works). Replaces the old
+    /// free-form `runCommand` (bash as root), which has been removed.
+    func whoAmI(withReply reply: @escaping (Bool, String) -> Void)
+    /// Output of `launchctl list` run as root (system domain services). Read-only.
+    func listSystemServices(withReply reply: @escaping (Bool, String) -> Void)
     func runThinning(atPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runBundleThinning(bundlePath: String, withReply reply: @escaping (Bool, String, [String: UInt64]) -> Void)
     /// Moves files to or from the user's Trash without a shell. Every move must have its
@@ -87,7 +91,7 @@ class HelperToolManager: ObservableObject {
                 SMAppService.openSystemSettingsLoginItems()
             case .enabled:
                 // Verify the helper actually works (same desync check as .none action)
-                let whoamiResult = await runCommand("whoami", skipHelperCheck: true)
+                let whoamiResult = await whoAmI(skipHelperCheck: true)
                 let isRoot = whoamiResult.0 && whoamiResult.1.trimmingCharacters(in: .whitespacesAndNewlines) == "root"
 
                 if !isRoot {
@@ -170,7 +174,7 @@ class HelperToolManager: ObservableObject {
 
         await updateStatusMessages(with: service, occurredError: occurredError)
         let isEnabled = (service.status == .enabled)
-        //        let whoamiResult = await runCommand("whoami", skipHelperCheck: true)
+        //        let whoamiResult = await whoAmI(skipHelperCheck: true)
         //        let isRoot = whoamiResult.0 && whoamiResult.1.trimmingCharacters(in: .whitespacesAndNewlines) == "root"
         updateOnMain {
             self.isHelperToolInstalled = isEnabled// && isRoot
@@ -183,16 +187,14 @@ class HelperToolManager: ObservableObject {
         SMAppService.openSystemSettingsLoginItems()
     }
 
-    // Function to run privileged commands
-    func runCommand(_ command: String, skipHelperCheck: Bool = false) async -> (Bool, String) {
+    /// Asks the helper who it runs as ("root" when it works). Used for the desync check.
+    func whoAmI(skipHelperCheck: Bool = false) async -> (Bool, String) {
         if !skipHelperCheck && !isHelperToolInstalled {
             return (false, "XPC: Helper tool is not installed")
         }
-
         guard let connection = getConnection() else {
             return (false, "XPC: Connection not available")
         }
-
         return await withCheckedContinuation { continuation in
             guard let proxy = connection.remoteObjectProxyWithErrorHandler({ error in
                 continuation.resume(returning: (false, "XPC: Connection error: \(error.localizedDescription)"))
@@ -200,10 +202,7 @@ class HelperToolManager: ObservableObject {
                 continuation.resume(returning: (false, "XPC: Failed to get remote object"))
                 return
             }
-
-            proxy.runCommand(command: command, withReply: { success, output in
-                continuation.resume(returning: (success, output))
-            })
+            proxy.whoAmI { success, output in continuation.resume(returning: (success, output)) }
         }
     }
 
@@ -288,6 +287,10 @@ class HelperToolManager: ObservableObject {
         }
     }
 
+    func listSystemServices() async -> (Bool, String) {
+        await callHelper { $0.listSystemServices(withReply: $1) }
+    }
+
     func launchctl(action: String, domain: String, label: String, plistPath: String? = nil) async -> (Bool, String) {
         await callHelper { $0.launchctl(action: action, domain: domain, label: label, plistPath: plistPath, withReply: $1) }
     }
@@ -357,7 +360,7 @@ class HelperToolManager: ObservableObject {
                     self.message = String(localized: "Service hasn't been registered. You may register it now.")
                 }
             case .enabled:
-                let whoamiResult = await runCommand("whoami", skipHelperCheck: true)
+                let whoamiResult = await whoAmI(skipHelperCheck: true)
                 let isRoot = whoamiResult.0 && whoamiResult.1.trimmingCharacters(in: .whitespacesAndNewlines) == "root"
 
                 if !isRoot {

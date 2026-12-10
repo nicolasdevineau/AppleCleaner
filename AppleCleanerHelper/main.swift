@@ -11,7 +11,11 @@ import ObjectiveC
 
 @objc(HelperToolProtocol)
 public protocol HelperToolProtocol {
-    func runCommand(command: String, withReply reply: @escaping (Bool, String) -> Void)
+    /// Returns the effective user name of the helper ("root" when it works). Replaces the old
+    /// free-form `runCommand` (bash as root), which has been removed.
+    func whoAmI(withReply reply: @escaping (Bool, String) -> Void)
+    /// Output of `launchctl list` run as root (system domain services). Read-only.
+    func listSystemServices(withReply reply: @escaping (Bool, String) -> Void)
     func runThinning(atPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runBundleThinning(bundlePath: String, withReply reply: @escaping (Bool, String, [String: UInt64]) -> Void)
     /// Moves files to or from the user's Trash without a shell. Every move must have its
@@ -65,27 +69,19 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
         return true
     }
     
-    // Execute the shell command and reply with output.
-    func runCommand(command: String, withReply reply: @escaping (Bool, String) -> Void) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/bash")
-        process.arguments = ["-c", command]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        do {
-            try process.run()
-            process.waitUntilExit()
-        } catch {
-            reply(false, "Failed to run command: \(error.localizedDescription)")
+    func listSystemServices(withReply reply: @escaping (Bool, String) -> Void) {
+        let result = ToolRunner.run("/bin/launchctl", ["list"])
+        reply(result.status == 0, result.output)
+    }
+
+    func whoAmI(withReply reply: @escaping (Bool, String) -> Void) {
+        guard let pw = getpwuid(geteuid()), let name = String(validatingUTF8: pw.pointee.pw_name) else {
+            reply(false, "unknown user")
             return
         }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        let output = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let success = (process.terminationStatus == 0) // Check if process exited successfully
-        reply(success, output.isEmpty ? "No output" : output)
+        reply(true, name)
     }
-    
+
     // Execute app lipo using privileges for apps owned by root
     func runThinning(atPath: String, withReply reply: @escaping (Bool, String) -> Void) {
         let success = thinBinaryUsingMachO(executablePath: atPath)

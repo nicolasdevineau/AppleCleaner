@@ -599,7 +599,9 @@ func handleLaunchMode() {
 
     // Check if any CLI command arguments are present (even if not in terminal)
     // This handles cases like SUDO_ASKPASS where the app is launched without a terminal
-    let cliCommands = ["uninstall", "list", "search", "help", "ask-password"]
+    // Every subcommand declared in the CLI (before, only some were listed here, so e.g.
+    // `applecleaner helper` opened the app window when TERM was unset or "dumb").
+    let cliCommands = Set(PearCLI.configuration.subcommands.compactMap { $0.configuration.commandName } + ["help", "search"])
     let hasCLICommand = arguments.dropFirst().contains { arg in
         cliCommands.contains(arg) || arg.hasPrefix("--")
     }
