@@ -389,14 +389,14 @@ class IOSAppInstaller {
 
         // Script 1: Atomic replacement (all commands chained with &&)
         let installScript = """
-        pkill -x '\(wrappedBundleName.replacingOccurrences(of: ".app", with: ""))' 2>/dev/null || true && \
-        mv '\(oldWrapper.path)' '\(backupWrapper.path)' && \
-        mv '\(newWrapper.path)' '\(oldWrapper.path)' && \
-        chown -R root:wheel '\(normalizedPath.path)' && \
-        chmod -R 755 '\(normalizedPath.path)' && \
-        rm -f '\(symlinkPath.path)' && \
-        ln -s 'Wrapper/\(wrappedBundleName)' '\(symlinkPath.path)' && \
-        rm -rf '\(backupWrapper.path)'
+        pkill -x \(shq(wrappedBundleName.replacingOccurrences(of: ".app", with: ""))) 2>/dev/null || true && \
+        mv \(shq(oldWrapper.path)) \(shq(backupWrapper.path)) && \
+        mv \(shq(newWrapper.path)) \(shq(oldWrapper.path)) && \
+        chown -R root:wheel \(shq(normalizedPath.path)) && \
+        chmod -R 755 \(shq(normalizedPath.path)) && \
+        rm -f \(shq(symlinkPath.path)) && \
+        ln -s \(shq("Wrapper/" + wrappedBundleName)) \(shq(symlinkPath.path)) && \
+        rm -rf \(shq(backupWrapper.path))
         """
 
         let result = try await runSUCommand(
@@ -410,7 +410,7 @@ class IOSAppInstaller {
             printOS("Atomic replacement failed, attempting to restore backup...")
 
             if FileManager.default.fileExists(atPath: backupWrapper.path) {
-                let restoreScript = "mv '\(backupWrapper.path)' '\(oldWrapper.path)'"
+                let restoreScript = "mv \(shq(backupWrapper.path)) \(shq(oldWrapper.path))"
                 let _ = try await runSUCommand(
                     restoreScript,
                     errorContext: "Failed to restore backup after failed installation"

@@ -971,20 +971,20 @@ struct LaunchItemRowView: View {
             switch action {
             case "load":
                 if !item.path.isEmpty && item.path != "Not found" {
-                    command = needsSudo ? "sudo launchctl load '\(item.path)'" : "launchctl load '\(item.path)'"
+                    command = needsSudo ? "sudo launchctl load \(shq(item.path))" : "launchctl load \(shq(item.path))"
                 } else {
-                    command = needsSudo ? "sudo launchctl enable \(domain)/\(item.label)" : "launchctl enable \(domain)/\(item.label)"
+                    command = needsSudo ? "sudo launchctl enable \(domain)/\(shq(item.label))" : "launchctl enable \(domain)/\(shq(item.label))"
                 }
             case "unload":
                 if !item.path.isEmpty && item.path != "Not found" {
-                    command = needsSudo ? "sudo launchctl unload '\(item.path)'" : "launchctl unload '\(item.path)'"
+                    command = needsSudo ? "sudo launchctl unload \(shq(item.path))" : "launchctl unload \(shq(item.path))"
                 } else {
-                    command = needsSudo ? "sudo launchctl disable \(domain)/\(item.label)" : "launchctl disable \(domain)/\(item.label)"
+                    command = needsSudo ? "sudo launchctl disable \(domain)/\(shq(item.label))" : "launchctl disable \(domain)/\(shq(item.label))"
                 }
             case "kickstart":
-                command = needsSudo ? "sudo launchctl kickstart -k \(domain)/\(item.label)" : "launchctl kickstart -k \(domain)/\(item.label)"
+                command = needsSudo ? "sudo launchctl kickstart -k \(domain)/\(shq(item.label))" : "launchctl kickstart -k \(domain)/\(shq(item.label))"
             case "remove":
-                command = needsSudo ? "sudo launchctl remove \(item.label)" : "launchctl remove \(item.label)"
+                command = needsSudo ? "sudo launchctl remove \(shq(item.label))" : "launchctl remove \(shq(item.label))"
             default:
                 await MainActor.run {
                     isPerformingAction = false
