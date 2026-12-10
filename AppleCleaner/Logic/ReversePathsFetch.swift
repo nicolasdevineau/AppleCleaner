@@ -66,8 +66,11 @@ class ReversePathsSearcher {
         guard url.deletingLastPathComponent().lastPathComponent == "Group Containers" else { return false }
         let name = url.lastPathComponent
         if installedGroupInfo.groups.contains(name.lowercased()) { return true }
-        if let prefix = name.split(separator: ".").first, prefix.count == 10,
-           installedGroupInfo.teams.contains(prefix.uppercased()) { return true }
+        // "<TEAMID>.<id>" or "group.<TEAMID>.<id>"
+        let parts = name.split(separator: ".")
+        for candidate in parts.prefix(2) where candidate.count == 10 {
+            if installedGroupInfo.teams.contains(candidate.uppercased()) { return true }
+        }
         return false
     }
 
