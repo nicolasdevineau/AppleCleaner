@@ -11,15 +11,15 @@ WARNING: Issues with the template below removed will be closed!
 -->
 
 <!--
-Thanks for helping make Pearcleaner better! Before you submit your issue, please make sure you follow the list below and check the appropriate boxes by putting an x inside the [ ]: [x] 
+Thanks for helping make AppleCleaner better! Before you submit your issue, please make sure you follow the list below and check the appropriate boxes by putting an x inside the [ ]: [x] 
 -->
 
 ### New Issue Checklist
 
-- [ ] I updated Pearcleaner to the latest version and still observe the issue
-- [ ] I searched for [existing GitHub issues](https://github.com/alienator88/pearcleaner/issues)
+- [ ] I updated AppleCleaner to the latest version and still observe the issue
+- [ ] I searched for [existing GitHub issues](https://github.com/nicolasdevineau/AppleCleaner/issues)
 - [ ] OS Version: [e.g. 13.0]
-- [ ] Pearcleaner Version: [e.g. 3.x.x]
+- [ ] AppleCleaner Version: [e.g. 3.x.x]
 
 ---
 
@@ -36,7 +36,7 @@ Thanks for helping make Pearcleaner better! Before you submit your issue, please
 <!-- If your issue has logging that might help, you can grab them via the steps below -->
 
 <!-- 
-1. While Pearcleaner is running, push `CMD+D` to open the debug console and show captured logs
+1. While AppleCleaner is running, push `CMD+D` to open the debug console and show captured logs
 2. If relevant logs are seen in the console, copy them below 
 -->
 #### Debug Console
@@ -46,8 +46,8 @@ Thanks for helping make Pearcleaner better! Before you submit your issue, please
 
 <!-- 
  1. Open the Terminal app and run the following command: 
-    log stream --level debug --style compact --predicate 'subsystem == "com.nicolasdevineau.Pearcleaner"'
- 2. Launch Pearcleaner to reproduce the startup issue
+    log stream --level debug --style compact --predicate 'subsystem == "com.nicolasdevineau.AppleCleaner"'
+ 2. Launch AppleCleaner to reproduce the startup issue
  3. Copy the logs below from Terminal
   -->
   #### Console Logs

@@ -1,6 +1,6 @@
 //
 //  AppGroupDefaults.swift
-//  Pearcleaner
+//  AppleCleaner
 //
 //  Created by Alin Lupascu on 9/30/25.
 //
@@ -8,7 +8,7 @@
 import Foundation
 
 extension UserDefaults {
-    static let appGroup = UserDefaults(suiteName: "group.com.nicolasdevineau.Pearcleaner")!
+    static let appGroup = UserDefaults(suiteName: "group.com.nicolasdevineau.AppleCleaner")!
 
     struct Keys {
         static let showAppIconInMenu = "showAppIconInMenu"
