@@ -53,7 +53,8 @@ class UpdaterService: ObservableObject {
         guard let latestRelease = releases.first else { return }
         let currentVersion = updater?.currentVersion ?? "0.0.0"
 
-        updateAvailable = latestRelease.tagName > currentVersion
+        // Numeric comparison ("5.10.0" > "5.9.0"); a plain String comparison got this wrong.
+        updateAvailable = Self.isVersion(latestRelease.tagName, newerThan: currentVersion)
 
         // Set the sheet behavior
         DispatchQueue.main.async() {
@@ -263,6 +264,7 @@ class UpdaterService: ObservableObject {
 
             let newAppURL = try Self.locateSingleApp(in: staging, expectedName: installedURL.lastPathComponent)
             try Self.verifySignature(of: newAppURL)
+            try Self.refuseDowngrade(newAppURL: newAppURL)
             printOS("Updater: downloaded app signature verified", category: LogCategory.updater)
             setProgress(0.8)
 
@@ -353,6 +355,24 @@ class UpdaterService: ObservableObject {
         let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate | kSecCSCheckNestedCode)
         status = SecStaticCodeCheckValidity(staticCode, flags, requirement)
         guard status == errSecSuccess else { throw SecureUpdateError.signatureInvalid(status) }
+    }
+
+    static func isVersion(_ candidate: String, newerThan current: String) -> Bool {
+        func clean(_ v: String) -> String {
+            v.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
+        }
+        return clean(candidate).compare(clean(current), options: .numeric) == .orderedDescending
+    }
+
+    /// Refuse to install a bundle whose version is older than the running app (downgrade attack).
+    private static func refuseDowngrade(newAppURL: URL) throws {
+        let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        guard let newVersion = Bundle(url: newAppURL)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
+            throw SecureUpdateError.unexpectedArchiveContent("downloaded app has no version")
+        }
+        if isVersion(current, newerThan: newVersion) {
+            throw SecureUpdateError.unexpectedArchiveContent("downloaded version \(newVersion) is older than installed \(current)")
+        }
     }
 
     private static func shellQuoted(_ path: String) -> String {
