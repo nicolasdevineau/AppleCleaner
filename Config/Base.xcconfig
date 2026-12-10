@@ -1,0 +1,8 @@
+// Base settings shared by every target (attached to the project-level configurations).
+//
+// Signing uses Xcode automatic signing. Your team ID is personal: put it in
+// Config/Local.xcconfig (ignored by git). Copy Config/Local.xcconfig.example to start.
+
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
