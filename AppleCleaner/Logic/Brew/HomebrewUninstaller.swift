@@ -71,6 +71,23 @@ class HomebrewUninstaller {
             printOS("📤 Homebrew Uninstall Error:\n\(result.error)")
         }
 
+        // brew reports partial failures (an app that did not quit, files it could not trash)
+        // as "Warning:" lines on stderr with a success exit. Show them instead of hiding them.
+        let warnings = result.error
+            .components(separatedBy: "\n")
+            .filter { $0.contains("Warning:") }
+        if !warnings.isEmpty && !result.error.contains("Error") {
+            let text = warnings.joined(separator: "\n")
+            await MainActor.run {
+                GlobalConsoleManager.shared.appendOutput(text + "\n", source: CurrentPage.homebrew.title)
+            }
+            showCustomAlert(
+                title: "Homebrew Warnings",
+                message: "\(name) was uninstalled, but Homebrew reported:\n\n\(text)",
+                style: .warning
+            )
+        }
+
         // Check for errors
         if !result.error.isEmpty && result.error.contains("Error") {
             // Parse specific errors

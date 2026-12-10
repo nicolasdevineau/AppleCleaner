@@ -975,6 +975,7 @@
 				INFOPLIST_FILE = AppleCleaner/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AppleCleaner;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "AppleCleaner asks apps to quit before they are uninstalled (Homebrew does this through AppleScript).";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSSystemAdministrationUsageDescription = "AppleCleaner requires full disk access to be able to delete files in locations with no permission";
 				INFOPLIST_KEY_NSSystemExtensionUsageDescription = "AppleCleaner requires this permission for the Finder Extension";
@@ -1028,6 +1029,7 @@
 				INFOPLIST_FILE = AppleCleaner/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AppleCleaner;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "AppleCleaner asks apps to quit before they are uninstalled (Homebrew does this through AppleScript).";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSSystemAdministrationUsageDescription = "AppleCleaner requires full disk access to be able to delete files in locations with no permission";
 				INFOPLIST_KEY_NSSystemExtensionUsageDescription = "AppleCleaner requires this permission for the Finder Extension";
