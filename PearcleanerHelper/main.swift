@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Security
 import ObjectiveC
 
 @objc(HelperToolProtocol)
@@ -27,10 +28,13 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
     
     // Accept new XPC connections by setting up the exported interface and object.
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection newConnection: NSXPCConnection) -> Bool {
-        guard isValidClient(connection: newConnection) else {
-            print("❌ Rejected connection from unauthorized client")
+        guard let requirement = HelperToolDelegate.clientRequirement else {
+            print("❌ Rejected connection: could not build client code signing requirement")
             return false
         }
+        // Enforced by the system on every message, using the client's audit token
+        // (not its PID), so the check cannot be raced by PID reuse.
+        newConnection.setCodeSigningRequirement(requirement)
         newConnection.exportedInterface = NSXPCInterface(with: HelperToolProtocol.self)
         newConnection.exportedObject = self
         newConnection.invalidationHandler = { [weak self] in
@@ -82,14 +86,28 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
         reply(success, message, sizes)
     }
 
-    // Check that the codesigning matches between the main app and the helper app
-    private func isValidClient(connection: NSXPCConnection) -> Bool {
-        do {
-            return try CodesignCheck.codeSigningMatches(pid: connection.processIdentifier)
-        } catch {
-            print("Helper code signing check failed with error: \(error)")
-            return false
-        }
+    /// Bundle identifier of the only app allowed to talk to this helper.
+    private static let allowedClientIdentifier = "com.nicolasdevineau.Pearcleaner"
+
+    /// Code signing requirement for clients: the exact app bundle identifier, signed by
+    /// Apple-issued certificate for the same team as this helper. The team ID is read from
+    /// the helper's own signature at runtime so it never has to be committed to the repo.
+    static let clientRequirement: String? = {
+        guard let teamID = ownTeamIdentifier() else { return nil }
+        return "identifier \"\(allowedClientIdentifier)\" and anchor apple generic and certificate leaf[subject.OU] = \"\(teamID)\""
+    }()
+
+    private static func ownTeamIdentifier() -> String? {
+        var selfCode: SecCode?
+        guard SecCodeCopySelf([], &selfCode) == errSecSuccess, let code = selfCode else { return nil }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let sCode = staticCode else { return nil }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(sCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let dict = info as? [String: Any],
+              let team = dict[kSecCodeInfoTeamIdentifier as String] as? String,
+              !team.isEmpty else { return nil }
+        return team
     }
 }
 
