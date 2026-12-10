@@ -91,6 +91,6 @@ iOSInjectionProject/
 .DS_Store
 Builds/Export
 .claude
-Pearcleaner/Resources/Localizable.xcstrings.bak
+AppleCleaner/Resources/Localizable.xcstrings.bak
 ## Local signing settings (personal team ID)
 Config/Local.xcconfig

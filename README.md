@@ -1,60 +1,30 @@
-# Pearcleaner
+# AppleCleaner
 
-### Website
-The only legitimate website owned by me is https://itsalin.com. Anything else offering Pearcleaner downloads is either a scam or not affiliated with me.
-More details [HERE](https://www.reddit.com/r/macapps/comments/1ucstzy/psa_pearcleanercom_is_a_fake_site_pushing_macos/).
-
-### Project Status: On Hold
-> As you may have noticed, development on the app has basically stopped since end of 2025, so I wanted to provide some context.
->
-> Between a new job, joining a friend who is building a SaaS company, and other life priorities, I no longer have the time needed to actively maintain or continue development on the project.
->
-> Another major reason is that I previously relied on my work MacBook for development. After changing jobs, I no longer have access to a Mac device that I can use for personal development work, which means I’m currently unable to build, test, or release updates for the app.
->
-> Because of that, issue responses, feature work, PR reviews, and new releases are effectively on hold indefinitely for now.
->
-> The project is not abandoned entirely, and I’d still like to return to it someday if circumstances change. For now though, I want to be transparent that active development is no longer possible on my end.
->
-> Thank you to everyone who has used the app, reported issues, submitted ideas, or contributed. I genuinely appreciate all of the support the project has received.
-
-
-<br>
+AppleCleaner — fork de Pearcleaner (https://github.com/alienator88/Pearcleaner) par alienator88, sous licence Apache 2.0 avec Commons Clause (voir [LICENSE.md](LICENSE.md)).
 
 <p align="center">
-<!--    <img src="https://github.com/alienator88/Pearcleaner/assets/91337119/165f6961-f4fc-4199-bc68-580bacff6eaf" align="center" width="128" height="128" /> -->
    <img src="https://github.com/user-attachments/assets/62cd5fcb-92d3-4d3a-9664-161a7deabd46" align="center" width="160" height="160" />
-
-   <br />
-   <strong>Status: </strong>On Hold
-   <br />
-   <strong>Version: </strong>5.4.3
-   <br />
-   <a href="https://github.com/alienator88/Pearcleaner/releases"><strong>Download</strong></a>
-    · 
-   <a href="https://github.com/alienator88/Pearcleaner/commits">Commits</a>
-  </p>
 </p>
-</br>
 
+A free, source-available Mac app cleaner. AppleCleaner is a personal fork that keeps the original app working on current macOS releases, with updated dependencies and security fixes. All credit for the original app goes to its author, alienator88 (Alin Lupascu).
 
-A free, source-available and fair-code licensed Mac app cleaner inspired by [Freemacsoft's AppCleaner](https://freemacsoft.net/appcleaner/) and [Sun Knudsen's Privacy Guides](https://github.com/sunknudsen/guides/tree/main/archive/how-to-clean-uninstall-macos-apps-using-appcleaner-open-source-alternative) post on his app-cleaner script.
-This project was born out of wanting to learn more on how macOS deals with app installation/uninstallation and getting more Swift experience. If you have suggestions I'm open to hearing them, submit a feature request!
-
+### What changed in this fork
+- Builds with current Xcode on macOS 27, dependencies updated and pinned (AlinFoundation is vendored in `Packages/AlinFoundation`).
+- Signing uses your own team, configured locally (see *Building from source*).
+- The privileged helper only accepts connections from this app (code signing requirement with bundle identifier and team).
+- The in-app updater verifies the downloaded app's signature (same bundle identifier and team) before replacing anything, and refuses downgrades.
+- Leftovers found in personal folders (Documents, Desktop, home folder…) are listed with a warning but never selected automatically.
 
 ### Table of Contents:
-[Features](#features) | [Screenshots](#screenshots) | [Issues](#issues) | [Requirements](#requirements) | [Download](#getting-pearcleaner) | [Translations](#translations) | [License](#license) | [Thanks](#thanks) | [Other Apps](#other-apps)
-
-<br>
-
-
+[Features](#features) | [Screenshots](#screenshots) | [Requirements](#requirements) | [Building from source](#building-from-source) | [Issues](#issues) | [Translations](#translations) | [License](#license) | [Thanks](#thanks)
 
 ## Features
 ### Core
 - **App Uninstall • Orphaned File Search • Development Environment Manager • File Search • Homebrew Manager • App Lipo • PKG Manager • Plugin Manager • Services Manager • Apps Updater** 
-- Drag/drop apps, CLI support, and deep link automation [view](https://github.com/alienator88/Pearcleaner/wiki/Deep-Link-Guide)
+- Drag/drop apps, CLI support, and deep link automation ([original guide](https://github.com/alienator88/Pearcleaner/wiki/Deep-Link-Guide); in AppleCleaner the URL scheme is `applecleaner://`)
 - List or Grid view with badges for web/iOS apps
 - Finder Extension for right-click uninstall
-- Pearcleaner self-uninstall and other options
+- AppleCleaner self-uninstall and other options
 
 ### Utilities
 - Prune unused app translations, keeping only preferred languages
@@ -77,12 +47,6 @@ This project was born out of wanting to learn more on how macOS deals with app i
 <img src="https://github.com/user-attachments/assets/e6253ce4-b1e4-4851-a2c2-46b1f1e128cb" align="center" width="400" />
 
 
-## Issues
-> [!WARNING]
-> - When submitting issues, please use the appropriate issue template corresponding with your problem [HERE](https://github.com/alienator88/Pearcleaner/issues/new/choose)
-> - Issues with no template will be closed
-> - This is a personal/hobby app, therefore the project is fairly opinionated. Opinion-based requests (e.g., “the layout would look better this way”) will not be considered.
-
 ## Requirements
 > [!NOTE]
 > - Full Disk permission to search for files
@@ -94,44 +58,24 @@ This project was born out of wanting to learn more on how macOS deals with app i
 | 14.x          | Sonoma   | ✅        |
 | 15.x          | Sequoia  | ✅        |
 | 26.x          | Tahoe    | ✅        |
-| TBD           | Beta     | ❌        |
+| 27.x          | Golden Gate | ✅ (tested on 27.3) |
 > Versions prior to macOS 13.0 are not supported due to missing Swift/SwiftUI APIs required by the app.
 
-## Getting Pearcleaner
+## Building from source
+1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (ignored by git) and set `DEVELOPMENT_TEAM` to your own Apple team ID.
+2. Open `AppleCleaner.xcodeproj` and build the `AppleCleaner Debug` scheme.
+3. Enable the privileged helper and Sentinel from the app's Settings, then allow AppleCleaner in System Settings > General > Login Items & Extensions.
 
-<details>
-  <summary>Releases</summary>
-
-Pre-compiled, always up-to-date versions are available from my [releases](https://github.com/alienator88/Pearcleaner/releases) page.
-</details>
-
-<details>
-  <summary>Homebrew</summary>
-
-You can add the app via Homebrew:
-```
-brew install --cask pearcleaner
-```
-</details>
+## Issues
+Please report problems with this fork [here](https://github.com/nicolasdevineau/AppleCleaner/issues). This is a personal project maintained on a best-effort basis.
 
 ## Translations
-If you are able to contribute to translations for the app, please see this discussion: https://github.com/alienator88/Pearcleaner/discussions/137
+Translations come from the original project's contributors. See the original discussion: https://github.com/alienator88/Pearcleaner/discussions/137
 
 ## License
 > [!IMPORTANT]
-> Pearcleaner is licensed under Apache 2.0 with [Commons Clause](https://commonsclause.com/). This means that you can do anything you'd like with the source, modify it, contribute to it, etc., but the license explicitly prohibits any form of monetization for Pearcleaner or any modified versions of it. See full license [HERE](https://github.com/alienator88/Pearcleaner/blob/main/LICENSE.md)
+> AppleCleaner, like the original project, is licensed under Apache 2.0 with [Commons Clause](https://commonsclause.com/). You can use, modify and share the source, but any form of monetization of the app or of modified versions is prohibited. See [LICENSE.md](LICENSE.md).
 
 ## Thanks
-
-- Much appreciation to [Freemacsoft's AppCleaner](https://freemacsoft.net/appcleaner/) and [Sun Knudsen's app-cleaner script](https://github.com/sunknudsen/guides/tree/main/archive/how-to-clean-uninstall-macos-apps-using-appcleaner-open-source-alternative) for the inspiration
-- [DharsanB](https://github.com/dharsanb) for sponsoring my Apple Developer account
-
-## Some of my apps
-
-[Pearcleaner](https://github.com/alienator88/Pearcleaner) - An opensource app cleaner with privacy in mind
-
-[Sentinel](https://github.com/alienator88/Sentinel) - A GUI for controlling gatekeeper status on your Mac
-
-[Viz](https://github.com/alienator88/Viz) - Utility for extracting text from images, videos, qr/barcodes
-
-[PearHID](https://github.com/alienator88/PearHID) - Remap your macOS keyboard with a simple SwiftUI frontend
+- [alienator88](https://github.com/alienator88) for creating the original app, [Pearcleaner](https://github.com/alienator88/Pearcleaner). You can support the original author through [GitHub Sponsors](https://github.com/sponsors/alienator88).
+- The original project thanks [Freemacsoft's AppCleaner](https://freemacsoft.net/appcleaner/) and [Sun Knudsen's app-cleaner script](https://github.com/sunknudsen/guides/tree/main/archive/how-to-clean-uninstall-macos-apps-using-appcleaner-open-source-alternative) for the inspiration.

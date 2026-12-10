@@ -1,24 +1,24 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Pearcleaner Uninstall" : {
+    "AppleCleaner Uninstall" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pearcleaner Deinstallation"
+            "value" : "AppleCleaner Deinstallation"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desinstalar Pearcleaner"
+            "value" : "Desinstalar AppleCleaner"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Désinstaller avec Pearcleaner"
+            "value" : "Désinstaller avec AppleCleaner"
           }
         },
         "id" : {
@@ -30,67 +30,67 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pearcleanerでアンインストール"
+            "value" : "AppleCleanerでアンインストール"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odinstaluj za pomocą Pearcleaner"
+            "value" : "Odinstaluj za pomocą AppleCleaner"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desinstalar o Pearcleaner"
+            "value" : "Desinstalar o AppleCleaner"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить через Pearcleaner"
+            "value" : "Удалить через AppleCleaner"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odinštalovať Pearcleanerom"
+            "value" : "Odinštalovať AppleCleanerom"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pearcleaner ile Kaldırma"
+            "value" : "AppleCleaner ile Kaldırma"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видалити через Pearcleaner"
+            "value" : "Видалити через AppleCleaner"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gỡ cài đặt Pearcleaner"
+            "value" : "Gỡ cài đặt AppleCleaner"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pearcleaner 卸载"
+            "value" : "AppleCleaner 卸载"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pearcleaner 解除安裝"
+            "value" : "AppleCleaner 解除安裝"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pearcleaner 解除安裝"
+            "value" : "AppleCleaner 解除安裝"
           }
         }
       }
