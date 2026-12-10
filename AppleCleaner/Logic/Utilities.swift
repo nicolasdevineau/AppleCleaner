@@ -918,7 +918,13 @@ func isUserContentPath(_ url: URL) -> Bool {
 
 /// Removes user content paths from an automatic selection.
 func excludingUserContent<S: Sequence>(_ urls: S) -> Set<URL> where S.Element == URL {
-    Set(urls.filter { !isUserContentPath($0) })
+    Set(urls.filter { !needsExplicitSelection($0) })
+}
+
+/// Shared app-group data (~/Library/Group Containers) can belong to several apps of a vendor:
+/// like personal folders, it is listed but never selected automatically.
+func needsExplicitSelection(_ url: URL) -> Bool {
+    isUserContentPath(url) || url.path.contains("/Library/Group Containers/")
 }
 
 /// Small warning shown next to a file that lives in a user content folder.
@@ -931,6 +937,11 @@ struct UserContentWarningBadge: View {
                 .labelStyle(.iconOnly)
                 .foregroundStyle(.orange)
                 .help("This item is in a personal folder (Documents, Desktop, home…). It may contain your own files, so it is not selected automatically. Check its contents before selecting it.")
+        } else if needsExplicitSelection(path) {
+            Label("Shared app data: not selected automatically", systemImage: "exclamationmark.triangle.fill")
+                .labelStyle(.iconOnly)
+                .foregroundStyle(.orange)
+                .help("This is a Group Container: data shared by apps of the same developer. No installed app claims it, but it is not selected automatically. Check before selecting it.")
         }
     }
 }

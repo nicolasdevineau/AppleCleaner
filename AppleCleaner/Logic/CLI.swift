@@ -188,9 +188,9 @@ struct PearCLI: ParsableCommand {
             // Kill app before deletion
             await killApp(appId: appInfo.bundleIdentifier)
 
-            let skipped = foundPaths.filter { isUserContentPath($0) }
+            let skipped = foundPaths.filter { needsExplicitSelection($0) }
             for file in skipped {
-                printOS("Skipped (personal folder, delete manually if needed): \(file.path)")
+                printOS("Skipped (personal or shared app-group folder, delete manually if needed): \(file.path)")
             }
             let success = moveFilesToTrashCLI(at: Array(excludingUserContent(foundPaths)))
 
@@ -242,8 +242,8 @@ struct PearCLI: ParsableCommand {
                 Foundation.exit(1)
             }
 
-            for file in foundPaths where isUserContentPath(file) {
-                printOS("Skipped (personal folder, delete manually if needed): \(file.path)")
+            for file in foundPaths where needsExplicitSelection(file) {
+                printOS("Skipped (personal or shared app-group folder, delete manually if needed): \(file.path)")
             }
             let success = moveFilesToTrashCLI(at: Array(excludingUserContent(foundPaths)))
             if success {

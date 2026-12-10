@@ -46,6 +46,31 @@ class ReversePathsSearcher {
         }
     }()
 
+    /// App groups and team IDs of installed apps, to keep Group Containers that still belong
+    /// to one of them (their names are "group.<id>" or "<TEAMID>.<id>", rarely the bundle ID).
+    private lazy var installedGroupInfo: (groups: Set<String>, teams: Set<String>) = {
+        var groups = Set<String>()
+        var teams = Set<String>()
+        for app in sortedApps {
+            let info = appGroupsAndTeam(for: app.path.path)
+            groups.formUnion(info.groups.map { $0.lowercased() })
+            if let team = info.team ?? app.teamIdentifier, !team.isEmpty { teams.insert(team.uppercased()) }
+            if let ents = app.entitlements { groups.formUnion(ents.map { $0.lowercased() }) }
+        }
+        return (groups, teams)
+    }()
+
+    /// True if a folder in ~/Library/Group Containers still belongs to an installed app:
+    /// its exact name is one of their app groups, or its "<TEAMID>." prefix is one of their teams.
+    private func isGroupContainerOfInstalledApp(_ url: URL) -> Bool {
+        guard url.deletingLastPathComponent().lastPathComponent == "Group Containers" else { return false }
+        let name = url.lastPathComponent
+        if installedGroupInfo.groups.contains(name.lowercased()) { return true }
+        if let prefix = name.split(separator: ".").first, prefix.count == 10,
+           installedGroupInfo.teams.contains(prefix.uppercased()) { return true }
+        return false
+    }
+
     init(appState: AppState? = nil, locations: Locations, fsm: FolderSettingsManager, sortedApps: [AppInfo], streamingMode: Bool = true) {
         self.appState = appState
         self.locations = locations
@@ -134,6 +159,7 @@ class ReversePathsSearcher {
               !skipReverse.contains(where: { normalizedItemName.contains($0) }),
               isSupportedFileType(at: scannedItemURL.path),
               !isRelatedToInstalledApp(scannedItemURL: scannedItemURL),
+              !isGroupContainerOfInstalledApp(scannedItemURL),
         !isExcludedByConditions(normalizedItemPath: normalizedItemPath) else {
             return
         }
@@ -216,6 +242,7 @@ class ReversePathsSearcher {
               !skipReverse.contains(where: { normalizedItemName.contains($0) }),
               isSupportedFileType(at: scannedItemURL.path),
               !isRelatedToInstalledApp(scannedItemURL: scannedItemURL),
+              !isGroupContainerOfInstalledApp(scannedItemURL),
         !isExcludedByConditions(normalizedItemPath: normalizedItemPath) else {
 
             return

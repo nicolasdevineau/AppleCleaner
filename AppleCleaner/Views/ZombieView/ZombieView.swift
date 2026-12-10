@@ -675,7 +675,7 @@ struct ZombieView: View {
             }
         } else {
             // Select all files in this category (that are in memoizedFiles)
-            let filesToSelect = group.files.filter { memoizedFiles.contains($0) && !isUserContentPath($0) }
+            let filesToSelect = group.files.filter { memoizedFiles.contains($0) && !needsExplicitSelection($0) }
             for file in filesToSelect {
                 selectedZombieItemsLocal.insert(file)
             }

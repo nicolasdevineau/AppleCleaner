@@ -811,3 +811,22 @@ private func getTeamIdentifier(for appPath: String) -> String? {
 }
 
 
+
+
+/// App groups (from the code signing entitlements) and team identifier of an app bundle.
+/// Used by the orphan scan to recognise ~/Library/Group Containers that still belong to an
+/// installed app, even before the full AppInfo (phase 2) has been loaded.
+func appGroupsAndTeam(for appPath: String) -> (groups: [String], team: String?) {
+    return autoreleasepool {
+        var staticCode: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(URL(fileURLWithPath: appPath) as CFURL, [], &staticCode) == errSecSuccess,
+              let code = staticCode else { return ([], nil) }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation | (1 << 2)), &info) == errSecSuccess,
+              let dict = info as? [String: Any] else { return ([], nil) }
+        let team = dict[kSecCodeInfoTeamIdentifier as String] as? String
+        let entitlements = dict[kSecCodeInfoEntitlementsDict as String] as? [String: Any]
+        let groups = entitlements?["com.apple.security.application-groups"] as? [String] ?? []
+        return (groups, team)
+    }
+}
