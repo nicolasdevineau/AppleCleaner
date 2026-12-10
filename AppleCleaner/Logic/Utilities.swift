@@ -846,7 +846,18 @@ func shq(_ value: String) -> String {
 /// password every time. Used, instead of the always-on helper, for the rare operations that
 /// cannot be reduced to a typed helper call. Every interpolated value must go through `shq`.
 func runWithAdminPrompt(_ command: String) -> (Bool, String) {
-    performPrivilegedCommands(commands: command)
+    // Authorization Services only reports whether the prompt succeeded, not the command's exit
+    // status, so the shell prints it on a marker line that is parsed and removed here.
+    let marker = "__APPLECLEANER_EXIT_STATUS="
+    let (authorized, output) = performPrivilegedCommands(commands: "{ \(command) ; } 2>&1; echo \"\(marker)$?\"")
+    guard authorized else { return (false, output) }
+    var lines = output.components(separatedBy: "\n")
+    while let last = lines.last, last.isEmpty { lines.removeLast() }
+    guard let last = lines.last, last.hasPrefix(marker), let status = Int(last.dropFirst(marker.count)) else {
+        return (false, output)
+    }
+    lines.removeLast()
+    return (status == 0, lines.joined(separator: "\n"))
 }
 
 // MARK: - Privileged shell commands (administrator prompt only)
