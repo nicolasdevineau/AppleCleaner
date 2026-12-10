@@ -29,12 +29,6 @@ public protocol HelperToolProtocol {
     /// remove (label based) or load, unload (root-owned plist in [/System]/Library/LaunchDaemons|LaunchAgents).
     /// `domain`: "system", "gui/<uid>" or "user/<uid>".
     func launchctl(action: String, domain: String, label: String, plistPath: String?, withReply reply: @escaping (Bool, String) -> Void)
-    /// Sends a signal with /usr/bin/pkill. `signal`: HUP, INT, QUIT, KILL, TERM, USR1, USR2 or 1-31.
-    func signalProcesses(signal: String, pattern: String, matchFullCommandLine: Bool, withReply reply: @escaping (Bool, String) -> Void)
-    /// Unloads a kernel extension by bundle identifier.
-    func unloadKext(bundleID: String, withReply reply: @escaping (Bool, String) -> Void)
-    /// `pkgutil --forget <packageID>`.
-    func forgetPackage(packageID: String, withReply reply: @escaping (Bool, String) -> Void)
     /// Creates /usr/local/bin/applecleaner -> `target`. `target` must be the executable of an
     /// app bundle signed like the allowed client (same identifier and team).
     func installCLISymlink(target: String, withReply reply: @escaping (Bool, String) -> Void)
@@ -293,18 +287,6 @@ class HelperToolManager: ObservableObject {
 
     func launchctl(action: String, domain: String, label: String, plistPath: String? = nil) async -> (Bool, String) {
         await callHelper { $0.launchctl(action: action, domain: domain, label: label, plistPath: plistPath, withReply: $1) }
-    }
-
-    func signalProcesses(signal: String, pattern: String, matchFullCommandLine: Bool) async -> (Bool, String) {
-        await callHelper { $0.signalProcesses(signal: signal, pattern: pattern, matchFullCommandLine: matchFullCommandLine, withReply: $1) }
-    }
-
-    func unloadKext(bundleID: String) async -> (Bool, String) {
-        await callHelper { $0.unloadKext(bundleID: bundleID, withReply: $1) }
-    }
-
-    func forgetPackage(packageID: String) async -> (Bool, String) {
-        await callHelper { $0.forgetPackage(packageID: packageID, withReply: $1) }
     }
 
     func installCLISymlink(target: String) async -> (Bool, String) {
