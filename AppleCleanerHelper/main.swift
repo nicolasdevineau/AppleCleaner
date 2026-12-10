@@ -26,12 +26,6 @@ public protocol HelperToolProtocol {
     /// remove (label based) or load, unload (root-owned plist in [/System]/Library/LaunchDaemons|LaunchAgents).
     /// `domain`: "system", "gui/<uid>" or "user/<uid>".
     func launchctl(action: String, domain: String, label: String, plistPath: String?, withReply reply: @escaping (Bool, String) -> Void)
-    /// Sends a signal with /usr/bin/pkill. `signal`: HUP, INT, QUIT, KILL, TERM, USR1, USR2 or 1-31.
-    func signalProcesses(signal: String, pattern: String, matchFullCommandLine: Bool, withReply reply: @escaping (Bool, String) -> Void)
-    /// Unloads a kernel extension by bundle identifier.
-    func unloadKext(bundleID: String, withReply reply: @escaping (Bool, String) -> Void)
-    /// `pkgutil --forget <packageID>`.
-    func forgetPackage(packageID: String, withReply reply: @escaping (Bool, String) -> Void)
     /// Creates /usr/local/bin/applecleaner -> `target`. `target` must be the executable of an
     /// app bundle signed like the allowed client (same identifier and team).
     func installCLISymlink(target: String, withReply reply: @escaping (Bool, String) -> Void)
@@ -203,38 +197,6 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
             return
         }
         let result = ToolRunner.run("/bin/launchctl", args)
-        reply(result.status == 0, result.output)
-    }
-
-    func signalProcesses(signal: String, pattern: String, matchFullCommandLine: Bool, withReply reply: @escaping (Bool, String) -> Void) {
-        guard let sig = RootOpsPolicy.normalizedSignal(signal) else { reply(false, "signal: not allowed"); return }
-        if let error = RootOpsPolicy.validateProcessPattern(pattern) { reply(false, "signal: \(error)"); return }
-        var args = ["-\(sig)"]
-        if matchFullCommandLine { args.append("-f") }
-        args.append(pattern)
-        let result = ToolRunner.run("/usr/bin/pkill", args)
-        // pkill exits 1 when no process matched: not an error for an uninstaller.
-        switch result.status {
-        case 0: reply(true, "Signal sent")
-        case 1: reply(true, "No matching process")
-        default: reply(false, result.output)
-        }
-    }
-
-    func unloadKext(bundleID: String, withReply reply: @escaping (Bool, String) -> Void) {
-        guard RootOpsPolicy.isValidIdentifier(bundleID) else { reply(false, "kext: invalid bundle identifier"); return }
-        let result: (status: Int32, output: String)
-        if FileManager.default.isExecutableFile(atPath: "/sbin/kextunload") {
-            result = ToolRunner.run("/sbin/kextunload", ["-b", bundleID])
-        } else {
-            result = ToolRunner.run("/usr/bin/kmutil", ["unload", "-b", bundleID])
-        }
-        reply(result.status == 0, result.output)
-    }
-
-    func forgetPackage(packageID: String, withReply reply: @escaping (Bool, String) -> Void) {
-        guard RootOpsPolicy.isValidIdentifier(packageID) else { reply(false, "pkgutil: invalid package identifier"); return }
-        let result = ToolRunner.run("/usr/sbin/pkgutil", ["--forget", packageID])
         reply(result.status == 0, result.output)
     }
 
@@ -428,35 +390,6 @@ enum RootOpsPolicy {
             return !uid.isEmpty && uid.count <= 10 && uid.allSatisfy(\.isASCII) && uid.allSatisfy(\.isNumber)
         }
         return false
-    }
-
-    static let allowedSignalNames: Set<String> = ["HUP", "INT", "QUIT", "KILL", "TERM", "USR1", "USR2"]
-
-    /// Returns the signal as pkill expects it after "-", or nil if not allowed.
-    static func normalizedSignal(_ signal: String) -> String? {
-        var name = signal.uppercased()
-        if name.hasPrefix("SIG") { name = String(name.dropFirst(3)) }
-        if allowedSignalNames.contains(name) { return name }
-        if let number = Int(name), (1...31).contains(number) { return String(number) }
-        return nil
-    }
-
-    /// Never signal these, whatever the pattern.
-    static let protectedProcessNames: Set<String> = [
-        "launchd", "kernel_task", "WindowServer", "loginwindow", "logd", "securityd", "opendirectoryd",
-        "configd", "mds", "syslogd", "UserEventAgent", "coreservicesd", "AppleCleanerHelper"
-    ]
-
-    static func validateProcessPattern(_ pattern: String) -> String? {
-        guard pattern.count >= 3 else { return "pattern too short" }
-        guard pattern.count <= 1024 else { return "pattern too long" }
-        guard !pattern.hasPrefix("-") else { return "pattern must not start with -" }
-        guard !pattern.contains(where: { $0.isNewline || $0 == "\0" }) else { return "pattern contains control characters" }
-        // Patterns that would match (almost) anything: regex wildcards on their own.
-        let stripped = pattern.trimmingCharacters(in: CharacterSet(charactersIn: ".*^$+?()[]{}|\\ "))
-        guard stripped.count >= 3 else { return "pattern too broad" }
-        if protectedProcessNames.contains(pattern) { return "protected system process" }
-        return nil
     }
 
     /// A plist directly inside /Library or /System/Library LaunchDaemons/LaunchAgents, a regular file
