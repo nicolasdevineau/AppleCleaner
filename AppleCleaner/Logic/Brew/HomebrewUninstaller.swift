@@ -73,9 +73,21 @@ class HomebrewUninstaller {
 
         // brew reports partial failures (an app that did not quit, files it could not trash)
         // as "Warning:" lines on stderr with a success exit. Show them instead of hiding them.
-        let warnings = result.error
-            .components(separatedBy: "\n")
-            .filter { $0.contains("Warning:") }
+        // A warning can span several lines (e.g. the list of files brew could not trash):
+        // keep each "Warning:" line and the lines after it, up to a blank or "==>" line.
+        var warnings: [String] = []
+        var inWarning = false
+        for line in result.error.components(separatedBy: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if line.contains("Warning:") {
+                inWarning = true
+                warnings.append(line)
+            } else if inWarning && !trimmed.isEmpty && !trimmed.hasPrefix("==>") {
+                warnings.append(line)
+            } else {
+                inWarning = false
+            }
+        }
         if !warnings.isEmpty && !result.error.contains("Error") {
             let text = warnings.joined(separator: "\n")
             await MainActor.run {
