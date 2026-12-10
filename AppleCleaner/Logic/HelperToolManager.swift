@@ -17,6 +17,8 @@ public protocol HelperToolProtocol {
     /// Returns the effective user name of the helper ("root" when it works). Replaces the old
     /// free-form `runCommand` (bash as root), which has been removed.
     func whoAmI(withReply reply: @escaping (Bool, String) -> Void)
+    /// Output of `launchctl list` run as root (system domain services). Read-only.
+    func listSystemServices(withReply reply: @escaping (Bool, String) -> Void)
     func runThinning(atPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runBundleThinning(bundlePath: String, withReply reply: @escaping (Bool, String, [String: UInt64]) -> Void)
     /// Moves files to or from the user's Trash without a shell. Every move must have its
@@ -283,6 +285,10 @@ class HelperToolManager: ObservableObject {
             }
             body(proxy) { success, output in continuation.resume(returning: (success, output)) }
         }
+    }
+
+    func listSystemServices() async -> (Bool, String) {
+        await callHelper { $0.listSystemServices(withReply: $1) }
     }
 
     func launchctl(action: String, domain: String, label: String, plistPath: String? = nil) async -> (Bool, String) {

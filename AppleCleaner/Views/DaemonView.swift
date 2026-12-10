@@ -580,10 +580,19 @@ struct DaemonView: View {
             parseStatusOutput(userResult.1, into: &statusMap, context: "user")
         }
         
-        // Get system context services (requires sudo for full access)
-        let systemResult = runDirectShellCommand(command: "sudo launchctl list")
-        if systemResult.0 {
-            parseStatusOutput(systemResult.1, into: &statusMap, context: "system")
+        // System domain services: `launchctl list` must run as root to see them. The old
+        // `sudo launchctl list` always failed without a terminal, so every system daemon showed
+        // as "Not Loaded". Ask the helper (read-only typed call) when it is installed.
+        if HelperToolManager.shared.isHelperToolInstalled {
+            let semaphore = DispatchSemaphore(value: 0)
+            var systemResult: (Bool, String) = (false, "")
+            Task.detached {
+                systemResult = await HelperToolManager.shared.listSystemServices()
+                semaphore.signal()
+            }
+            if semaphore.wait(timeout: .now() + 10) == .success, systemResult.0 {
+                parseStatusOutput(systemResult.1, into: &statusMap, context: "system")
+            }
         }
         
         return statusMap

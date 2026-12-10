@@ -14,6 +14,8 @@ public protocol HelperToolProtocol {
     /// Returns the effective user name of the helper ("root" when it works). Replaces the old
     /// free-form `runCommand` (bash as root), which has been removed.
     func whoAmI(withReply reply: @escaping (Bool, String) -> Void)
+    /// Output of `launchctl list` run as root (system domain services). Read-only.
+    func listSystemServices(withReply reply: @escaping (Bool, String) -> Void)
     func runThinning(atPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runBundleThinning(bundlePath: String, withReply reply: @escaping (Bool, String, [String: UInt64]) -> Void)
     /// Moves files to or from the user's Trash without a shell. Every move must have its
@@ -67,6 +69,11 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
         return true
     }
     
+    func listSystemServices(withReply reply: @escaping (Bool, String) -> Void) {
+        let result = ToolRunner.run("/bin/launchctl", ["list"])
+        reply(result.status == 0, result.output)
+    }
+
     func whoAmI(withReply reply: @escaping (Bool, String) -> Void) {
         guard let pw = getpwuid(geteuid()), let name = String(validatingUTF8: pw.pointee.pw_name) else {
             reply(false, "unknown user")
