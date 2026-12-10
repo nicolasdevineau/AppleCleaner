@@ -166,6 +166,11 @@ class FileManagerUndo {
             }
             finalStatus = true
         } else {
+            if movedPairs.isEmpty {
+                // Nothing reached the Trash: don't leave an empty "<name>_<date>" folder there.
+                // rmdir only removes an empty folder (the folder belongs to the user).
+                rmdir(bundleFolderPath)
+            }
             updateOnMain {
                 AppState.shared.trashError = true
             }

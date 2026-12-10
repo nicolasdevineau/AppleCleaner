@@ -934,3 +934,21 @@ struct UserContentWarningBadge: View {
         }
     }
 }
+
+
+// MARK: - Trash errors and Full Disk Access
+/// Text of the "trash error" banner. macOS protects app data folders (Containers, Group
+/// Containers…) even from root: only an app with Full Disk Access may move them.
+func trashErrorMessage() -> String {
+    var text = "A trash error has occurred, please open the debug window(⌘+D) to see what went wrong or try again"
+    if PermissionManager.shared.results?.fullDiskAccess == false {
+        text += "\n\nAppleCleaner does not have Full Disk Access: macOS blocks moving app data folders (such as ~/Library/Containers) without it. Grant it in System Settings > Privacy & Security > Full Disk Access, then relaunch AppleCleaner."
+    }
+    return text
+}
+
+func openFullDiskAccessSettings() {
+    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+        NSWorkspace.shared.open(url)
+    }
+}
