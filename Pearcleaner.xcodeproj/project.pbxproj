@@ -595,7 +595,7 @@
 			);
 			mainGroup = C77B8FF72AF18E2E009CC655;
 			packageReferences = (
-				C7736E4D2C49A44200917293 /* XCRemoteSwiftPackageReference "AlinFoundation" */,
+				C7736E4D2C49A44200917293 /* XCLocalSwiftPackageReference "Packages/AlinFoundation" */,
 				C7A2A4D72DDB95C4006E05E4 /* XCRemoteSwiftPackageReference "swift-argument-parser" */,
 				C707E2922EAF217200AAD817 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
@@ -1168,6 +1168,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		C7736E4D2C49A44200917293 /* XCLocalSwiftPackageReference "Packages/AlinFoundation" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/AlinFoundation;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		C707E2922EAF217200AAD817 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -1175,14 +1182,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 2.10.1;
-			};
-		};
-		C7736E4D2C49A44200917293 /* XCRemoteSwiftPackageReference "AlinFoundation" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/alienator88/AlinFoundation";
-			requirement = {
-				kind = revision;
-				revision = f61241c2ea1856ef41cbfc965afe9d756121456f;
 			};
 		};
 		C7A2A4D72DDB95C4006E05E4 /* XCRemoteSwiftPackageReference "swift-argument-parser" */ = {
@@ -1207,7 +1206,7 @@
 		};
 		C7736E4E2C49A44200917293 /* AlinFoundation */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C7736E4D2C49A44200917293 /* XCRemoteSwiftPackageReference "AlinFoundation" */;
+			package = C7736E4D2C49A44200917293 /* XCLocalSwiftPackageReference "Packages/AlinFoundation" */;
 			productName = AlinFoundation;
 		};
 		C7A2A4D82DDB95C4006E05E4 /* ArgumentParser */ = {
@@ -1217,7 +1216,7 @@
 		};
 		C7C90DDD2DA8221B0056769A /* AlinFoundation */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C7736E4D2C49A44200917293 /* XCRemoteSwiftPackageReference "AlinFoundation" */;
+			package = C7736E4D2C49A44200917293 /* XCLocalSwiftPackageReference "Packages/AlinFoundation" */;
 			productName = AlinFoundation;
 		};
 /* End XCSwiftPackageProductDependency section */

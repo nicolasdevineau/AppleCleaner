@@ -2,14 +2,6 @@
   "originHash" : "878acce7c95e9774ee43b058d63510f4ad7a7a3a673f5600c415bcc68aad7c3f",
   "pins" : [
     {
-      "identity" : "alinfoundation",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/alienator88/AlinFoundation",
-      "state" : {
-        "revision" : "f61241c2ea1856ef41cbfc965afe9d756121456f"
-      }
-    },
-    {
       "identity" : "sparkle",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sparkle-project/Sparkle",
