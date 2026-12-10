@@ -108,10 +108,26 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
             reply(false, "moveItems: removeEmptyDirectory rejected: \(error)")
             return
         }
+        let journal = TrashJournal.load()
         for (src, dst) in zip(sources, destinations) {
             if let error = HelperPathPolicy.validateMove(source: src, destination: dst) {
                 reply(false, "moveItems: rejected \(src) -> \(dst): \(error)")
                 return
+            }
+            // A move out of the Trash is only allowed back to the exact place this helper
+            // moved the item from. Otherwise a Trash item could be dropped anywhere as root
+            // (e.g. /Library/LaunchDaemons or /etc).
+            if HelperPathPolicy.isInsideUserTrash(src) && !HelperPathPolicy.isInsideUserTrash(dst) {
+                guard let entry = journal[src], entry.original == dst else {
+                    reply(false, "moveItems: rejected \(src) -> \(dst): not where this item was moved from")
+                    return
+                }
+                // The user owns their Trash and could swap the item for another one with the
+                // same name: only the very same file (same volume + inode) may go back.
+                guard let id = TrashJournal.fileID(src), id == entry.fileID else {
+                    reply(false, "moveItems: rejected \(src) -> \(dst): item in the Trash was replaced")
+                    return
+                }
             }
         }
 
@@ -129,14 +145,23 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
                 return
             }
         }
+        var updatedJournal = journal
         for (src, dst) in zip(sources, destinations) {
             do {
                 // rename(2) semantics: a symbolic link is moved itself, never followed.
                 try fm.moveItem(atPath: src, toPath: dst)
+                if HelperPathPolicy.isInsideUserTrash(dst) && !HelperPathPolicy.isInsideUserTrash(src) {
+                    if let id = TrashJournal.fileID(dst) {   // remember where it came from
+                        updatedJournal[dst] = TrashJournal.Entry(original: src, fileID: id)
+                    }
+                } else if HelperPathPolicy.isInsideUserTrash(src) {
+                    updatedJournal.removeValue(forKey: src)
+                }
             } catch {
                 failures.append("\(src): \(error.localizedDescription)")
             }
         }
+        TrashJournal.save(updatedJournal)
         if let dir = removeEmptyDirectory {
             // rmdir semantics: the folder is only removed if it is empty.
             if rmdir(dir) != 0 && errno != ENOENT {
@@ -216,6 +241,57 @@ enum HelperPathPolicy {
         var st = stat()
         guard lstat(source, &st) == 0 else { return "source does not exist" }
         return nil
+    }
+}
+
+// MARK: - Journal of items this helper moved into a Trash
+
+/// Root-only record of `trash path -> original path` for every item the helper moved into a
+/// user's Trash, so that a later restore can only put an item back where it came from.
+enum TrashJournal {
+    struct Entry: Equatable {
+        let original: String
+        let fileID: String      // "<st_dev>:<st_ino>", unchanged by rename(2)
+    }
+
+    static let directory = "/Library/Application Support/AppleCleanerHelper"
+    static var file: String { directory + "/trash-journal.plist" }
+    static let maxEntries = 50_000
+
+    /// Volume + inode of the item itself (a symbolic link is not followed).
+    static func fileID(_ path: String) -> String? {
+        var st = stat()
+        guard lstat(path, &st) == 0 else { return nil }
+        return "\(st.st_dev):\(st.st_ino)"
+    }
+
+    static func load() -> [String: Entry] {
+        guard let data = FileManager.default.contents(atPath: file),
+              let raw = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: [String: String]]
+        else { return [:] }
+        var result: [String: Entry] = [:]
+        for (key, value) in raw {
+            if let original = value["original"], let id = value["fileID"] {
+                result[key] = Entry(original: original, fileID: id)
+            }
+        }
+        return result
+    }
+
+    static func save(_ journal: [String: Entry]) {
+        // Forget items that are no longer in the Trash (emptied or removed by the user).
+        var pruned = journal.filter { fileID($0.key) != nil }
+        if pruned.count > maxEntries { pruned = [:] }
+        let raw = pruned.mapValues { ["original": $0.original, "fileID": $0.fileID] }
+        do {
+            try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true,
+                                                    attributes: [.posixPermissions: 0o700, .ownerAccountID: 0])
+            let data = try PropertyListSerialization.data(fromPropertyList: raw, format: .binary, options: 0)
+            try data.write(to: URL(fileURLWithPath: file), options: .atomic)
+            chmod(file, 0o600)
+        } catch {
+            print("TrashJournal: could not save: \(error)")
+        }
     }
 }
 
