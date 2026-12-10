@@ -309,11 +309,14 @@ struct FileSearchView: View {
                     TableColumn("Name", value: \.name) { result in
                         if editingItemId == result.id {
                             TextField(LocalizedStringKey(""), text: $editingText, onCommit: {
+                                // onCommit can fire twice (Return, then focus loss): only the
+                                // first one renames, otherwise the second reports a false error.
+                                guard editingItemId == result.id else { return }
+                                editingItemId = nil
+                                isEditingFocused = false
                                 if !editingText.isEmpty && editingText != result.name {
                                     performRename(result: result, newName: editingText)
                                 }
-                                editingItemId = nil
-                                isEditingFocused = false
                             })
                             .textFieldStyle(.plain)
                             .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
