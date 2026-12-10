@@ -105,10 +105,7 @@ class FileManagerUndo {
         let bundleFolderPath = (trashPath as NSString).appendingPathComponent(bundleFolderName)
         let bundleFolderURL = URL(fileURLWithPath: bundleFolderPath)
 
-        // Create the bundle folder first
-        let createFolderCommand = "/bin/mkdir -p \(shq(bundleFolderPath))"
-
-        let mvCommands = validURLs.map { file -> String in
+        for file in validURLs {
             let baseName = file.lastPathComponent
             var count = seenFileNames[baseName] ?? 0
             var finalName = baseName
@@ -125,19 +122,27 @@ class FileManagerUndo {
 
             let destinationURL = bundleFolderURL.appendingPathComponent(finalName)
             tempFilePairs.append((trashURL: destinationURL, originalURL: file))
+        }
 
-            let source = shq(file.path)
-            let destination = shq(destinationURL.path)
-            return "/bin/mv \(source) \(destination)"
-        }.joined(separator: " ; ")
-
-        // Combine folder creation and file moves
-        let finalCommands = "\(createFolderCommand) ; \(mvCommands)"
         let filePairs = tempFilePairs
 
-        if executeFileCommands(finalCommands, isCLI: isCLI, hasProtectedFiles: hasProtectedFiles) {
+        let allMoved = executeFileMoves(
+            moves: filePairs.map { (source: $0.originalURL.path, destination: $0.trashURL.path) },
+            createDirectory: bundleFolderPath,
+            removeEmptyDirectory: nil,
+            isCLI: isCLI, hasProtectedFiles: hasProtectedFiles
+        )
+
+        // Moves are done one by one, so a failure can be partial. Keep undo/history for every
+        // item that did reach the Trash, so nothing is moved without a way back.
+        // (attributesOfItem does not follow symbolic links.)
+        let movedPairs = allMoved ? filePairs : filePairs.filter {
+            (try? FileManager.default.attributesOfItem(atPath: $0.trashURL.path)) != nil
+        }
+
+        if !movedPairs.isEmpty {
             undoManager.registerUndo(withTarget: self) { target in
-                let result = target.restoreFiles(filePairs: filePairs)
+                let result = target.restoreFiles(filePairs: movedPairs)
                 if !result {
                     printOS("Trash Error: Could not restore files.")
                 }
@@ -149,18 +154,18 @@ class FileManagerUndo {
                 UndoHistoryManager.shared.addRecord(
                     appName: folderName,
                     bundleFolderPath: bundleFolderPath,
-                    filePairs: filePairs.map { ($0.originalURL.path, $0.trashURL.path) }
+                    filePairs: movedPairs.map { ($0.originalURL.path, $0.trashURL.path) }
                 )
             }
+        }
 
+        if allMoved {
             // Play trash sound after successful deletion
             if !isCLI {
                 playTrashSound()
             }
-
             finalStatus = true
         } else {
-            //            printOS("Trash Error: \(isCLI ? "Could not run commands directly with sudo." : "Could not perform privileged commands.")")
             updateOnMain {
                 AppState.shared.trashError = true
             }
@@ -181,12 +186,6 @@ class FileManagerUndo {
             $0.originalURL.deletingLastPathComponent().isProtected
         }
 
-        let commands = filePairs.map {
-            let source = shq($0.trashURL.path)
-            let destination = shq($0.originalURL.path)
-            return "/bin/mv \(source) \(destination)"
-        }.joined(separator: " ; ")
-
         // Determine the bundle folder to clean up after restore
         var bundleFolderToRemove: String? = nil
         if let firstFilePair = filePairs.first {
@@ -197,14 +196,12 @@ class FileManagerUndo {
             }
         }
 
-        // Add bundle folder cleanup command if we have one to remove
-        let finalCommands = if let bundleFolder = bundleFolderToRemove {
-            "\(commands) ; /bin/rmdir \(shq(bundleFolder))"
-        } else {
-            commands
-        }
-
-        if executeFileCommands(finalCommands, isCLI: isCLI, hasProtectedFiles: hasProtectedFiles, isRestore: true) {
+        if executeFileMoves(
+            moves: filePairs.map { (source: $0.trashURL.path, destination: $0.originalURL.path) },
+            createDirectory: nil,
+            removeEmptyDirectory: bundleFolderToRemove,
+            isCLI: isCLI, hasProtectedFiles: hasProtectedFiles, isRestore: true
+        ) {
             // Remove from persistent history after successful restore
             if let bundleFolder = bundleFolderToRemove {
                 Task { @MainActor in
@@ -226,67 +223,72 @@ class FileManagerUndo {
         return finalStatus
     }
 
-    // Helper function to perform shell commands based on available privileges
-    private func executeFileCommands(_ commands: String, isCLI: Bool, hasProtectedFiles: Bool, isRestore: Bool = false) -> Bool {
+    // Moves files without a shell:
+    //  1. through the helper's typed moveItems (root, validated paths) when it is installed;
+    //  2. otherwise, or if the helper fails, in-process with FileManager when no protected file is involved;
+    //  3. last resort for protected files without the helper: Authorization Services with fully
+    //     shell-quoted commands (the only remaining shell path).
+    private func executeFileMoves(moves: [(source: String, destination: String)], createDirectory: String?, removeEmptyDirectory: String?, isCLI: Bool, hasProtectedFiles: Bool, isRestore: Bool = false) -> Bool {
         let semaphore = DispatchSemaphore(value: 0)
         var status = false
+        let errorPrefix = isRestore ? "Restore Error" : "Trash Error"
 
-        // Try privileged wrapper (helper tool or Authorization Services)
         Task {
-            let result = try! await runSUCommand(
-                commands,
-                errorContext: isRestore ? "Undo restore operation failed" : "Undo delete operation failed",
-                throwOnFailure: false
-            )
-            status = result.0
+            defer { semaphore.signal() }
+
+            if HelperToolManager.shared.isHelperToolInstalled {
+                let result = await HelperToolManager.shared.moveItems(
+                    sources: moves.map(\.source),
+                    destinations: moves.map(\.destination),
+                    createDirectory: createDirectory,
+                    removeEmptyDirectory: removeEmptyDirectory
+                )
+                if result.0 { status = true; return }
+                printOS("\(errorPrefix): \(result.1)")
+            }
+
+            if isCLI || !hasProtectedFiles {
+                let result = Self.moveInProcess(moves: moves, createDirectory: createDirectory, removeEmptyDirectory: removeEmptyDirectory)
+                status = result.0
+                if !status { printOS("\(errorPrefix): \(result.1)") }
+            } else if !HelperToolManager.shared.isHelperToolInstalled {
+                var commands: [String] = []
+                if let dir = createDirectory { commands.append("/bin/mkdir -p \(shq(dir))") }
+                commands += moves.map { "/bin/mv \(shq($0.source)) \(shq($0.destination))" }
+                if let dir = removeEmptyDirectory { commands.append("/bin/rmdir \(shq(dir))") }
+                let result = try! await runSUCommand(
+                    commands.joined(separator: " ; "),
+                    errorContext: isRestore ? "Undo restore operation failed" : "Undo delete operation failed",
+                    throwOnFailure: false
+                )
+                status = result.0
+            }
 
             if !status {
-                printOS(isRestore ? "Restore Error: \(result.1)" : "Trash Error: \(result.1)")
                 updateOnMain {
                     AppState.shared.trashError = true
                 }
-
-                // Fallback to direct shell if appropriate
-                if isCLI || !hasProtectedFiles {
-                    let shellResult = runDirectShellCommand(command: commands)
-                    status = shellResult.0
-                    if !status {
-                        printOS(isRestore ? "Restore Error: \(shellResult.1)" : "Trash Error: \(shellResult.1)")
-                        updateOnMain {
-                            AppState.shared.trashError = true
-                        }
-                    }
-                }
             }
-
-            semaphore.signal()
         }
         semaphore.wait()
-
         return status
     }
 
-    // Helper to run direct non-privileged shell commands
-    private func runDirectShellCommand(command: String) -> (Bool, String) {
-        let task = Process()
-        task.launchPath = "/bin/sh"
-        task.arguments = ["-c", command]
-
-        let pipe = Pipe()
-        task.standardOutput = pipe
-        task.standardError = pipe
-
-        task.launch()
-        task.waitUntilExit()
-
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        let output = String(data: data, encoding: .utf8) ?? ""
-
-        if output.lowercased().contains("permission denied") {
-            return (false, output)
+    private static func moveInProcess(moves: [(source: String, destination: String)], createDirectory: String?, removeEmptyDirectory: String?) -> (Bool, String) {
+        let fm = FileManager.default
+        var failures: [String] = []
+        if let dir = createDirectory {
+            do { try fm.createDirectory(atPath: dir, withIntermediateDirectories: true) }
+            catch { return (false, "could not create \(dir): \(error.localizedDescription)") }
         }
-
-        return (task.terminationStatus == 0, output)
+        for move in moves {
+            do { try fm.moveItem(atPath: move.source, toPath: move.destination) }
+            catch { failures.append("\(move.source): \(error.localizedDescription)") }
+        }
+        if let dir = removeEmptyDirectory, rmdir(dir) != 0, errno != ENOENT {
+            failures.append("\(dir): could not remove folder (errno \(errno))")
+        }
+        return (failures.isEmpty, failures.joined(separator: "\n"))
     }
 
 }
