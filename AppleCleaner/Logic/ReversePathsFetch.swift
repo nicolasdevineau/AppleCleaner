@@ -21,6 +21,9 @@ class ReversePathsSearcher {
     private let sortedApps: [AppInfo]
     private let streamingMode: Bool
     private var shouldStop = false
+    /// Number of orphans found by the streaming scan. (The old count compared batch sizes
+    /// before/after each location, which went wrong whenever a batch was flushed.)
+    private var foundCount = 0
 
     // Cached formatted data to avoid repeated .pearFormat() calls
     private lazy var formattedExclusionList: [String] = {
@@ -59,6 +62,19 @@ class ReversePathsSearcher {
         }
         return (groups, teams)
     }()
+
+    /// Vendor words in skipReverse (microsoft, google…) protect shared vendor folders elsewhere,
+    /// but would hide every Group Container of an uninstalled app from those vendors. There, the
+    /// installed-team check below already protects apps that are still installed.
+    private static let vendorWordsAllowedInGroupContainers: Set<String> = [
+        "microsoft", "google", "mozilla", "logi", "jamf", "hexnode", "sentry", "chromium",
+        "sparkle", "launchdarkly", "segment", "python"
+    ]
+    private static let groupContainerSkipList = skipReverse.filter { !vendorWordsAllowedInGroupContainers.contains($0) }
+
+    private func skipList(for url: URL) -> [String] {
+        url.deletingLastPathComponent().lastPathComponent == "Group Containers" ? Self.groupContainerSkipList : skipReverse
+    }
 
     /// True if a folder in ~/Library/Group Containers still belongs to an installed app:
     /// its exact name is one of their app groups, or its "<TEAMID>." prefix is one of their teams.
@@ -104,18 +120,12 @@ class ReversePathsSearcher {
     private func processLocationsStreaming() async {
         var batch: [(url: URL, size: Int64, icon: NSImage?)] = []
         let batchSize = 10
-        var totalFound = 0
 
         for location in locations.reverse.paths where fileManager.fileExists(atPath: location) {
             if shouldStop {
                 break
             }
-            let beforeCount = batch.count
             await processLocationStreaming(location, batch: &batch, batchSize: batchSize)
-            let foundInLocation = batch.count - beforeCount
-            if foundInLocation > 0 {
-                totalFound += foundInLocation
-            }
         }
 
         // Flush any remaining items
@@ -123,8 +133,8 @@ class ReversePathsSearcher {
             await flushBatch(&batch)
         }
 
-        // Capture totalFound value before MainActor.run to avoid concurrency issues
-        let finalCount = totalFound
+        // Capture the count before MainActor.run to avoid concurrency issues
+        let finalCount = foundCount
 
         // Mark scanning as complete
         await MainActor.run {
@@ -159,7 +169,7 @@ class ReversePathsSearcher {
 
         let normalizedItemName = scannedItemName.pearFormat()
         guard !isUUIDFormatted(normalizedItemName),
-              !skipReverse.contains(where: { normalizedItemName.contains($0) }),
+              !skipList(for: scannedItemURL).contains(where: { normalizedItemName.contains($0) }),
               isSupportedFileType(at: scannedItemURL.path),
               !isRelatedToInstalledApp(scannedItemURL: scannedItemURL),
               !isGroupContainerOfInstalledApp(scannedItemURL),
@@ -173,6 +183,7 @@ class ReversePathsSearcher {
 
         // Add to batch
         batch.append((url: scannedItemURL, size: size, icon: icon))
+        foundCount += 1
 
         // Flush batch when it reaches the batch size
         if batch.count >= batchSize {
@@ -242,7 +253,7 @@ class ReversePathsSearcher {
 
         let normalizedItemName = scannedItemName.pearFormat()
         guard !isUUIDFormatted(normalizedItemName),
-              !skipReverse.contains(where: { normalizedItemName.contains($0) }),
+              !skipList(for: scannedItemURL).contains(where: { normalizedItemName.contains($0) }),
               isSupportedFileType(at: scannedItemURL.path),
               !isRelatedToInstalledApp(scannedItemURL: scannedItemURL),
               !isGroupContainerOfInstalledApp(scannedItemURL),
