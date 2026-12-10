@@ -88,8 +88,29 @@ class HomebrewUninstaller {
                 inWarning = false
             }
         }
-        if !warnings.isEmpty && !result.error.contains("Error") {
-            let text = warnings.joined(separator: "\n")
+        // Files brew could not trash (typically app data folders protected by macOS): AppleCleaner
+        // moves them to the Trash itself, through its normal (undoable) deletion path.
+        var remainingWarnings = warnings
+        let leftovers = Self.pathsBrewCouldNotTrash(in: warnings)
+        if !leftovers.isEmpty {
+            let urls = leftovers.map { URL(fileURLWithPath: $0) }
+            if FileManagerUndo.shared.deleteFiles(at: urls, bundleName: "Homebrew-\(name)-leftovers") {
+                printOS("Moved to Trash what Homebrew could not: \(leftovers.joined(separator: ", "))")
+                remainingWarnings = Self.removingCouldNotTrashBlock(from: warnings)
+            } else {
+                let stillThere = leftovers.filter { (try? FileManager.default.attributesOfItem(atPath: $0)) != nil }
+                remainingWarnings = Self.removingCouldNotTrashBlock(from: warnings)
+                if !stillThere.isEmpty {
+                    remainingWarnings += ["Neither Homebrew nor AppleCleaner could move these to the Trash:"] + stillThere
+                }
+                if PermissionManager.shared.results?.fullDiskAccess == false {
+                    remainingWarnings.append("macOS protects these folders: grant AppleCleaner Full Disk Access (System Settings > Privacy & Security), relaunch it, then remove them from Orphaned Files.")
+                }
+            }
+        }
+
+        if !remainingWarnings.isEmpty && !result.error.contains("Error") {
+            let text = remainingWarnings.joined(separator: "\n")
             await MainActor.run {
                 GlobalConsoleManager.shared.appendOutput(text + "\n", source: CurrentPage.homebrew.title)
             }
@@ -110,5 +131,40 @@ class HomebrewUninstaller {
             // Fallback to generic error
             throw HomebrewError.commandFailed(result.error)
         }
+    }
+
+    // MARK: - brew "could not be trashed" warning
+
+    private static let couldNotTrashMarker = "could not be trashed"
+
+    /// Absolute paths listed after brew's "The following files could not be trashed" warning
+    /// that still exist. Only paths inside the user's home folder are taken (brew trashes
+    /// user files; anything else is left to brew).
+    static func pathsBrewCouldNotTrash(in warningLines: [String]) -> [String] {
+        var paths: [String] = []
+        var inBlock = false
+        let home = NSHomeDirectory() + "/"
+        for line in warningLines {
+            if line.contains("Warning:") {
+                inBlock = line.contains(couldNotTrashMarker)
+                continue
+            }
+            guard inBlock else { continue }
+            let path = (line.trimmingCharacters(in: .whitespaces) as NSString).expandingTildeInPath
+            guard path.hasPrefix(home), !path.contains("/../"),
+                  (try? FileManager.default.attributesOfItem(atPath: path)) != nil else { continue }
+            paths.append(path)
+        }
+        return paths
+    }
+
+    static func removingCouldNotTrashBlock(from warningLines: [String]) -> [String] {
+        var result: [String] = []
+        var inBlock = false
+        for line in warningLines {
+            if line.contains("Warning:") { inBlock = line.contains(couldNotTrashMarker) }
+            if !inBlock { result.append(line) }
+        }
+        return result
     }
 }

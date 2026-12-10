@@ -136,6 +136,7 @@ class Locations: ObservableObject {
             "\(home)/Library/Application Support/Caches",
             "\(home)/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments",
             "\(home)/Library/Containers",
+            "\(home)/Library/Group Containers",
             "\(home)/Library/Caches",
             "\(home)/Library/HTTPStorages",
             "\(home)/Library/Internet Plug-Ins",

@@ -187,9 +187,14 @@ struct ZombieView: View {
                         }
 
                         if appState.trashError {
-                            InfoButton(text: "A trash error has occurred, please open the debug window(⌘+D) to see what went wrong or try again", color: .orange, label: "View Error", warning: true, extraView: {
-                                Button("View Debug Window") {
-                                    windowController.open(with: ConsoleView(), width: 600, height: 400)
+                            InfoButton(text: trashErrorMessage(), color: .orange, label: "View Error", warning: true, extraView: {
+                                VStack {
+                                    Button("View Debug Window") {
+                                        windowController.open(with: ConsoleView(), width: 600, height: 400)
+                                    }
+                                    if PermissionManager.shared.results?.fullDiskAccess == false {
+                                        Button("Open Full Disk Access Settings") { openFullDiskAccessSettings() }
+                                    }
                                 }
                             })
                             .onDisappear {
@@ -670,7 +675,7 @@ struct ZombieView: View {
             }
         } else {
             // Select all files in this category (that are in memoizedFiles)
-            let filesToSelect = group.files.filter { memoizedFiles.contains($0) && !isUserContentPath($0) }
+            let filesToSelect = group.files.filter { memoizedFiles.contains($0) && !needsExplicitSelection($0) }
             for file in filesToSelect {
                 selectedZombieItemsLocal.insert(file)
             }
