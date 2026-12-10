@@ -252,11 +252,12 @@ struct FileListView: View {
                             Spacer()
 
                             HStack(spacing: 10) {
-                                Button(selectedFileItemsLocal.count == filteredFiles.count ? "Deselect All" : "Select All") {
-                                    if selectedFileItemsLocal.count == filteredFiles.count {
+                                Button(excludingUserContent(filteredFiles).isSubset(of: selectedFileItemsLocal) ? "Deselect All" : "Select All") {
+                                    if excludingUserContent(filteredFiles).isSubset(of: selectedFileItemsLocal) {
                                         selectedFileItemsLocal.removeAll()
                                     } else {
-                                        selectedFileItemsLocal = Set(filteredFiles)
+                                        // Personal-folder items are never bulk-selected (tick them one by one).
+                                        selectedFileItemsLocal.formUnion(excludingUserContent(filteredFiles))
                                     }
                                     appState.selectedItems = selectedFileItemsLocal
                                 }

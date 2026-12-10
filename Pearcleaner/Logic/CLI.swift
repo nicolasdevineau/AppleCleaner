@@ -188,7 +188,11 @@ struct PearCLI: ParsableCommand {
             // Kill app before deletion
             await killApp(appId: appInfo.bundleIdentifier)
 
-            let success = moveFilesToTrashCLI(at: Array(foundPaths))
+            let skipped = foundPaths.filter { isUserContentPath($0) }
+            for file in skipped {
+                printOS("Skipped (personal folder, delete manually if needed): \(file.path)")
+            }
+            let success = moveFilesToTrashCLI(at: Array(excludingUserContent(foundPaths)))
 
             if success {
                 printOS("The application and related files have been deleted successfully.\n")
@@ -238,7 +242,10 @@ struct PearCLI: ParsableCommand {
                 Foundation.exit(1)
             }
 
-            let success = moveFilesToTrashCLI(at: foundPaths)
+            for file in foundPaths where isUserContentPath(file) {
+                printOS("Skipped (personal folder, delete manually if needed): \(file.path)")
+            }
+            let success = moveFilesToTrashCLI(at: Array(excludingUserContent(foundPaths)))
             if success {
                 printOS("Orphaned files have been deleted successfully.\n")
                 Foundation.exit(0)
