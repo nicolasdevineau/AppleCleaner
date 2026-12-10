@@ -14,7 +14,6 @@ struct HelperSettingsTab: View {
     @ObservedObject private var helperToolManager = HelperToolManager.shared
     @State private var commandOutput: String = "Command output will display here"
     @State private var commandToRun: String = "whoami"
-    @State private var commandToRunManual: String = ""
     @State private var showTestingUI: Bool = false
 
     var body: some View {
@@ -138,20 +137,8 @@ struct HelperSettingsTab: View {
                         }
                     }
 
-                    TextField("Enter manual command here, Enter to run", text: $commandToRunManual)
-                        .padding(8)
-                        .background(RoundedRectangle(cornerRadius: 8).strokeBorder(ThemeColors.shared(for: colorScheme).secondaryText.opacity(0.2), lineWidth: 1))
-                        .textFieldStyle(.plain)
-                        .onSubmit {
-                            Task {
-                                let (success, output) = await helperToolManager.runCommand(commandToRunManual)
-                                if success {
-                                    commandOutput = output
-                                } else {
-                                    commandOutput = "Error: \(output)"
-                                }
-                            }
-                        }
+                    // Free-form root command field removed in this fork: it let anything typed here
+                    // run as root. Only the fixed example commands above can be run.
 
                     ScrollView {
                         Text(commandOutput)

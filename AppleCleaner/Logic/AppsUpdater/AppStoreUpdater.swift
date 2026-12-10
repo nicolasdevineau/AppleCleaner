@@ -583,7 +583,7 @@ private final class MacOSDownloadObserverWithWorkaround: NSObject, CKDownloadQue
         progressCallback(0.85, "Installing...")
 
         // 85-90%: Running installer (Script 1)
-        let installerScript = "installer -pkg '\(pkgPath)' -target /"
+        let installerScript = "installer -pkg \(shq(pkgPath)) -target /"
         let result = try! await runSUCommand(
             installerScript,
             errorContext: "Failed to install package",
@@ -600,10 +600,10 @@ private final class MacOSDownloadObserverWithWorkaround: NSObject, CKDownloadQue
 
             // Create receipt directory, copy receipt, set permissions, and set ownership to root:wheel (chained commands)
             let receiptScript = """
-            mkdir -p '\(receiptDir)' && \
-            cp '\(receiptPath)' '\(receiptDestPath)' && \
-            chmod 644 '\(receiptDestPath)' && \
-            chown 0:0 '\(receiptDestPath)'
+            mkdir -p \(shq(receiptDir)) && \
+            cp \(shq(receiptPath)) \(shq(receiptDestPath)) && \
+            chmod 644 \(shq(receiptDestPath)) && \
+            chown 0:0 \(shq(receiptDestPath))
             """
 
             let receiptResult = try! await runSUCommand(

@@ -89,7 +89,7 @@ func manageSymlink(install: Bool, symlinkName: String = "applecleaner") {
         if !binPathExists {
             command += "mkdir -p /usr/local/bin && "
         }
-        command += "ln -s '\(appPath)' '\(symlinkPath)'"
+        command += "ln -s \(shq(appPath)) \(shq(symlinkPath))"
     } else {
         // Remove the symlink using FileManagerUndo for safe trash deletion
         let _ = FileManagerUndo.shared.deleteFiles(at: [URL(fileURLWithPath: symlinkPath)], bundleName: "CLI-Symlink")
@@ -834,6 +834,14 @@ func formatBytes(_ bytes: Int64) -> String {
     formatter.allowedUnits = [.useAll]
     formatter.countStyle = .file
     return formatter.string(fromByteCount: bytes)
+}
+
+// MARK: - Shell quoting for privileged commands
+/// Quotes a value as a single POSIX shell word: wraps it in single quotes and escapes any
+/// embedded single quote. Every path, name or label interpolated into a command that may run
+/// as root MUST go through this, otherwise a file name such as `$(…)` or `"; …` is executed.
+func shq(_ value: String) -> String {
+    "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
 }
 
 // MARK: - Unified Privileged Command Execution
