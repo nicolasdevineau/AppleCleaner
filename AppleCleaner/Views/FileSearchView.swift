@@ -309,11 +309,14 @@ struct FileSearchView: View {
                     TableColumn("Name", value: \.name) { result in
                         if editingItemId == result.id {
                             TextField(LocalizedStringKey(""), text: $editingText, onCommit: {
+                                // onCommit can fire twice (Return, then focus loss): only the
+                                // first one renames, otherwise the second reports a false error.
+                                guard editingItemId == result.id else { return }
+                                editingItemId = nil
+                                isEditingFocused = false
                                 if !editingText.isEmpty && editingText != result.name {
                                     performRename(result: result, newName: editingText)
                                 }
-                                editingItemId = nil
-                                isEditingFocused = false
                             })
                             .textFieldStyle(.plain)
                             .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
@@ -685,15 +688,25 @@ struct FileSearchView: View {
     private func performRename(result: FileSearchResult, newName: String) {
         let newURL = result.url.deletingLastPathComponent().appendingPathComponent(newName)
 
-        // Always use helper for file operations (works for all file types)
-        let command = "/bin/mv \(shq(result.url.path)) \(shq(newURL.path))"
+        // A new name is one path component: no "/", not "." or "..".
+        guard !newName.isEmpty, !newName.contains("/"), newName != ".", newName != ".." else {
+            printOS("Rename refused: invalid name")
+            return
+        }
 
         Task {
-            let moveResult = try! await runSUCommand(
-                command,
-                errorContext: "Failed to rename file",
-                throwOnFailure: false
-            )
+            // Rename as the user first. Only if macOS refuses (file owned by root, etc.) ask
+            // for the administrator password; the always-on helper is not used for renames.
+            let moveResult: (Bool, String)
+            do {
+                try FileManager.default.moveItem(at: result.url, to: newURL)
+                moveResult = (true, "")
+            } catch let error as CocoaError where error.code == .fileWriteNoPermission {
+                moveResult = runWithAdminPrompt("/bin/mv -n \(shq(result.url.path)) \(shq(newURL.path))")
+            } catch {
+                moveResult = (false, error.localizedDescription)
+                printOS("Failed to rename file: \(error.localizedDescription)")
+            }
 
             if moveResult.0 {
                 // Update the result in the list

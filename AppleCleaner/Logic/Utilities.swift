@@ -81,28 +81,25 @@ func manageSymlink(install: Bool, symlinkName: String = "applecleaner") {
         return
     }
 
-    // Prepare privileged commands
-    var command = ""
-
-    if install {
-        // Create the /usr/local/bin directory if it doesn't exist, then create symlink
-        if !binPathExists {
-            command += "mkdir -p /usr/local/bin && "
-        }
-        command += "ln -s \(shq(appPath)) \(shq(symlinkPath))"
-    } else {
+    guard install else {
         // Remove the symlink using FileManagerUndo for safe trash deletion
         let _ = FileManagerUndo.shared.deleteFiles(at: [URL(fileURLWithPath: symlinkPath)], bundleName: "CLI-Symlink")
         return
     }
 
-    // Perform privileged commands using unified wrapper (only for creating symlink)
     Task {
-        let result = try! await runSUCommand(
-            command,
-            errorContext: "Failed to create CLI symlink",
-            throwOnFailure: false
-        )
+        var result: (Bool, String) = (false, "")
+        if symlinkName == "applecleaner" && HelperToolManager.shared.isHelperToolInstalled {
+            // Typed helper operation: fixed link path, target checked against our own signature.
+            result = await HelperToolManager.shared.installCLISymlink(target: appPath)
+            if !result.0 { printOS("Symlink creation via helper failed: \(result.1)") }
+        }
+        if !result.0 {
+            // No helper: ask for the administrator password (explicit consent each time).
+            var command = binPathExists ? "" : "/bin/mkdir -p /usr/local/bin && "
+            command += "/bin/ln -s \(shq(appPath)) \(shq(symlinkPath))"
+            result = runWithAdminPrompt(command)
+        }
 
         if !result.0 {
             printOS("Symlink creation failed: \(result.1)")
@@ -842,6 +839,14 @@ func formatBytes(_ bytes: Int64) -> String {
 /// as root MUST go through this, otherwise a file name such as `$(…)` or `"; …` is executed.
 func shq(_ value: String) -> String {
     "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+}
+
+// MARK: - Administrator prompt
+/// Runs `command` as root through Authorization Services: macOS asks for an administrator
+/// password every time. Used, instead of the always-on helper, for the rare operations that
+/// cannot be reduced to a typed helper call. Every interpolated value must go through `shq`.
+func runWithAdminPrompt(_ command: String) -> (Bool, String) {
+    performPrivilegedCommands(commands: command)
 }
 
 // MARK: - Unified Privileged Command Execution

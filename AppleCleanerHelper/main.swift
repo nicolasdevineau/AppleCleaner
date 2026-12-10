@@ -18,6 +18,19 @@ public protocol HelperToolProtocol {
     /// source or its destination inside a `/Users/<name>/.Trash` folder.
     /// `createDirectory` / `removeEmptyDirectory` must also be inside a Trash folder.
     func moveItems(sources: [String], destinations: [String], createDirectory: String?, removeEmptyDirectory: String?, withReply reply: @escaping (Bool, String) -> Void)
+    /// Runs /bin/launchctl with a fixed action. `action`: bootout, enable, disable, kickstart,
+    /// remove (label based) or load, unload (root-owned plist in [/System]/Library/LaunchDaemons|LaunchAgents).
+    /// `domain`: "system", "gui/<uid>" or "user/<uid>".
+    func launchctl(action: String, domain: String, label: String, plistPath: String?, withReply reply: @escaping (Bool, String) -> Void)
+    /// Sends a signal with /usr/bin/pkill. `signal`: HUP, INT, QUIT, KILL, TERM, USR1, USR2 or 1-31.
+    func signalProcesses(signal: String, pattern: String, matchFullCommandLine: Bool, withReply reply: @escaping (Bool, String) -> Void)
+    /// Unloads a kernel extension by bundle identifier.
+    func unloadKext(bundleID: String, withReply reply: @escaping (Bool, String) -> Void)
+    /// `pkgutil --forget <packageID>`.
+    func forgetPackage(packageID: String, withReply reply: @escaping (Bool, String) -> Void)
+    /// Creates /usr/local/bin/applecleaner -> `target`. `target` must be the executable of an
+    /// app bundle signed like the allowed client (same identifier and team).
+    func installCLISymlink(target: String, withReply reply: @escaping (Bool, String) -> Void)
 }
 
 // XPC Communication setup
@@ -171,6 +184,87 @@ class HelperToolDelegate: NSObject, NSXPCListenerDelegate, HelperToolProtocol {
         reply(failures.isEmpty, failures.isEmpty ? "Success" : failures.joined(separator: "\n"))
     }
 
+    // MARK: - Typed system operations (no shell, fixed executables, validated arguments)
+
+    func launchctl(action: String, domain: String, label: String, plistPath: String?, withReply reply: @escaping (Bool, String) -> Void) {
+        guard RootOpsPolicy.isValidIdentifier(label) else { reply(false, "launchctl: invalid label"); return }
+        guard RootOpsPolicy.isValidDomain(domain) else { reply(false, "launchctl: invalid domain"); return }
+        let target = "\(domain)/\(label)"
+        let args: [String]
+        switch action {
+        case "bootout", "enable", "disable":
+            args = [action, target]
+        case "kickstart":
+            args = ["kickstart", "-k", target]
+        case "remove":
+            args = ["remove", label]
+        case "load", "unload":
+            guard let path = plistPath else { reply(false, "launchctl: \(action) needs a plist path"); return }
+            if let error = RootOpsPolicy.validateLaunchdPlist(path) { reply(false, "launchctl: \(path): \(error)"); return }
+            args = [action, path]
+        default:
+            reply(false, "launchctl: action not allowed")
+            return
+        }
+        let result = ToolRunner.run("/bin/launchctl", args)
+        reply(result.status == 0, result.output)
+    }
+
+    func signalProcesses(signal: String, pattern: String, matchFullCommandLine: Bool, withReply reply: @escaping (Bool, String) -> Void) {
+        guard let sig = RootOpsPolicy.normalizedSignal(signal) else { reply(false, "signal: not allowed"); return }
+        if let error = RootOpsPolicy.validateProcessPattern(pattern) { reply(false, "signal: \(error)"); return }
+        var args = ["-\(sig)"]
+        if matchFullCommandLine { args.append("-f") }
+        args.append(pattern)
+        let result = ToolRunner.run("/usr/bin/pkill", args)
+        // pkill exits 1 when no process matched: not an error for an uninstaller.
+        switch result.status {
+        case 0: reply(true, "Signal sent")
+        case 1: reply(true, "No matching process")
+        default: reply(false, result.output)
+        }
+    }
+
+    func unloadKext(bundleID: String, withReply reply: @escaping (Bool, String) -> Void) {
+        guard RootOpsPolicy.isValidIdentifier(bundleID) else { reply(false, "kext: invalid bundle identifier"); return }
+        let result: (status: Int32, output: String)
+        if FileManager.default.isExecutableFile(atPath: "/sbin/kextunload") {
+            result = ToolRunner.run("/sbin/kextunload", ["-b", bundleID])
+        } else {
+            result = ToolRunner.run("/usr/bin/kmutil", ["unload", "-b", bundleID])
+        }
+        reply(result.status == 0, result.output)
+    }
+
+    func forgetPackage(packageID: String, withReply reply: @escaping (Bool, String) -> Void) {
+        guard RootOpsPolicy.isValidIdentifier(packageID) else { reply(false, "pkgutil: invalid package identifier"); return }
+        let result = ToolRunner.run("/usr/sbin/pkgutil", ["--forget", packageID])
+        reply(result.status == 0, result.output)
+    }
+
+    func installCLISymlink(target: String, withReply reply: @escaping (Bool, String) -> Void) {
+        let linkDir = "/usr/local/bin"
+        let linkPath = linkDir + "/applecleaner"
+        guard let requirement = HelperToolDelegate.clientRequirement else { reply(false, "symlink: no requirement"); return }
+        if let error = RootOpsPolicy.validateOwnAppExecutable(target, requirement: requirement) {
+            reply(false, "symlink: target rejected: \(error)")
+            return
+        }
+        let fm = FileManager.default
+        var st = stat()
+        if lstat(linkPath, &st) == 0 { reply(false, "symlink: \(linkPath) already exists"); return }
+        do {
+            if !fm.fileExists(atPath: linkDir) {
+                try fm.createDirectory(atPath: linkDir, withIntermediateDirectories: true,
+                                       attributes: [.posixPermissions: 0o755, .ownerAccountID: 0, .groupOwnerAccountID: 0])
+            }
+            try fm.createSymbolicLink(atPath: linkPath, withDestinationPath: target)
+            reply(true, "Success")
+        } catch {
+            reply(false, "symlink: \(error.localizedDescription)")
+        }
+    }
+
     /// Bundle identifier of the only app allowed to talk to this helper.
     private static let allowedClientIdentifier = "com.nicolasdevineau.AppleCleaner"
 
@@ -292,6 +386,119 @@ enum TrashJournal {
         } catch {
             print("TrashJournal: could not save: \(error)")
         }
+    }
+}
+
+// MARK: - Running fixed tools without a shell
+
+enum ToolRunner {
+    /// Runs an absolute executable with an argument array (no shell, no PATH lookup).
+    static func run(_ executable: String, _ arguments: [String]) -> (status: Int32, output: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
+        process.currentDirectoryURL = URL(fileURLWithPath: "/")
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do {
+            try process.run()
+        } catch {
+            return (-1, "Failed to run \(executable): \(error.localizedDescription)")
+        }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return (process.terminationStatus, text.isEmpty ? "No output" : text)
+    }
+}
+
+// MARK: - Argument policy for typed system operations
+
+enum RootOpsPolicy {
+    /// launchd labels, bundle identifiers and package identifiers: letters, digits, . _ -
+    static func isValidIdentifier(_ value: String) -> Bool {
+        guard !value.isEmpty, value.count <= 255, let first = value.unicodeScalars.first,
+              CharacterSet.alphanumerics.contains(first) else { return false }
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+        return value.unicodeScalars.allSatisfy { allowed.contains($0) }
+    }
+
+    static func isValidDomain(_ domain: String) -> Bool {
+        if domain == "system" { return true }
+        for prefix in ["gui/", "user/"] where domain.hasPrefix(prefix) {
+            let uid = domain.dropFirst(prefix.count)
+            return !uid.isEmpty && uid.count <= 10 && uid.allSatisfy(\.isASCII) && uid.allSatisfy(\.isNumber)
+        }
+        return false
+    }
+
+    static let allowedSignalNames: Set<String> = ["HUP", "INT", "QUIT", "KILL", "TERM", "USR1", "USR2"]
+
+    /// Returns the signal as pkill expects it after "-", or nil if not allowed.
+    static func normalizedSignal(_ signal: String) -> String? {
+        var name = signal.uppercased()
+        if name.hasPrefix("SIG") { name = String(name.dropFirst(3)) }
+        if allowedSignalNames.contains(name) { return name }
+        if let number = Int(name), (1...31).contains(number) { return String(number) }
+        return nil
+    }
+
+    /// Never signal these, whatever the pattern.
+    static let protectedProcessNames: Set<String> = [
+        "launchd", "kernel_task", "WindowServer", "loginwindow", "logd", "securityd", "opendirectoryd",
+        "configd", "mds", "syslogd", "UserEventAgent", "coreservicesd", "AppleCleanerHelper"
+    ]
+
+    static func validateProcessPattern(_ pattern: String) -> String? {
+        guard pattern.count >= 3 else { return "pattern too short" }
+        guard pattern.count <= 1024 else { return "pattern too long" }
+        guard !pattern.hasPrefix("-") else { return "pattern must not start with -" }
+        guard !pattern.contains(where: { $0.isNewline || $0 == "\0" }) else { return "pattern contains control characters" }
+        // Patterns that would match (almost) anything: regex wildcards on their own.
+        let stripped = pattern.trimmingCharacters(in: CharacterSet(charactersIn: ".*^$+?()[]{}|\\ "))
+        guard stripped.count >= 3 else { return "pattern too broad" }
+        if protectedProcessNames.contains(pattern) { return "protected system process" }
+        return nil
+    }
+
+    /// A plist directly inside /Library or /System/Library LaunchDaemons/LaunchAgents, a regular file
+    /// (not a symbolic link), owned by root and not writable by group or others.
+    static func validateLaunchdPlist(_ path: String) -> String? {
+        let allowedDirs = ["/Library/LaunchDaemons", "/Library/LaunchAgents",
+                           "/System/Library/LaunchDaemons", "/System/Library/LaunchAgents"]
+        let dir = (path as NSString).deletingLastPathComponent
+        let name = (path as NSString).lastPathComponent
+        guard allowedDirs.contains(dir) else { return "not in a system LaunchDaemons/LaunchAgents folder" }
+        guard name.hasSuffix(".plist"), !name.hasPrefix("."), (path as NSString).standardizingPath == path else { return "invalid plist name" }
+        var st = stat()
+        guard lstat(path, &st) == 0 else { return "does not exist" }
+        guard (st.st_mode & S_IFMT) == S_IFREG else { return "not a regular file" }
+        guard st.st_uid == 0 else { return "not owned by root" }
+        guard (st.st_mode & 0o022) == 0 else { return "writable by group or others" }
+        return nil
+    }
+
+    /// `path` must be `<Something>.app/Contents/MacOS/<exe>`, and that bundle must satisfy the
+    /// same code signing requirement as the helper's allowed client.
+    static func validateOwnAppExecutable(_ path: String, requirement: String) -> String? {
+        guard path.hasPrefix("/"), (path as NSString).standardizingPath == path else { return "not a normalized absolute path" }
+        let comps = (path as NSString).pathComponents
+        guard comps.count >= 4, comps[comps.count - 2] == "MacOS", comps[comps.count - 3] == "Contents",
+              comps[comps.count - 4].hasSuffix(".app") else { return "not an app executable" }
+        let bundlePath = NSString.path(withComponents: Array(comps.dropLast(3)))
+        guard FileManager.default.isExecutableFile(atPath: path) else { return "not executable" }
+        var staticCode: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(URL(fileURLWithPath: bundlePath) as CFURL, [], &staticCode) == errSecSuccess,
+              let code = staticCode else { return "cannot read code signature" }
+        var req: SecRequirement?
+        guard SecRequirementCreateWithString(requirement as CFString, [], &req) == errSecSuccess, let r = req else {
+            return "invalid requirement"
+        }
+        let status = SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate), r)
+        guard status == errSecSuccess else { return "signature check failed (\(status))" }
+        return nil
     }
 }
 
