@@ -964,27 +964,21 @@ struct LaunchItemRowView: View {
 
         Task {
             let needsSudo = isDaemonOrSystemService()
-            let command: String
             let domain = item.domain == "user" ? "gui/\(getuid())" : "system"
 
-            // Build the appropriate command based on action and privilege needs
+            // Map the UI action to one launchctl operation (same choices as before).
+            let hasPath = !item.path.isEmpty && item.path != "Not found"
+            let launchctlAction: String
+            var plistPath: String? = nil
             switch action {
             case "load":
-                if !item.path.isEmpty && item.path != "Not found" {
-                    command = needsSudo ? "sudo launchctl load \(shq(item.path))" : "launchctl load \(shq(item.path))"
-                } else {
-                    command = needsSudo ? "sudo launchctl enable \(domain)/\(shq(item.label))" : "launchctl enable \(domain)/\(shq(item.label))"
-                }
+                launchctlAction = hasPath ? "load" : "enable"
+                if hasPath { plistPath = item.path }
             case "unload":
-                if !item.path.isEmpty && item.path != "Not found" {
-                    command = needsSudo ? "sudo launchctl unload \(shq(item.path))" : "launchctl unload \(shq(item.path))"
-                } else {
-                    command = needsSudo ? "sudo launchctl disable \(domain)/\(shq(item.label))" : "launchctl disable \(domain)/\(shq(item.label))"
-                }
-            case "kickstart":
-                command = needsSudo ? "sudo launchctl kickstart -k \(domain)/\(shq(item.label))" : "launchctl kickstart -k \(domain)/\(shq(item.label))"
-            case "remove":
-                command = needsSudo ? "sudo launchctl remove \(shq(item.label))" : "launchctl remove \(shq(item.label))"
+                launchctlAction = hasPath ? "unload" : "disable"
+                if hasPath { plistPath = item.path }
+            case "kickstart", "remove":
+                launchctlAction = action
             default:
                 await MainActor.run {
                     isPerformingAction = false
@@ -992,23 +986,48 @@ struct LaunchItemRowView: View {
                 return
             }
 
+            // Arguments for /bin/launchctl, used directly for user agents and as the
+            // administrator-prompt fallback when the helper is not installed.
+            let target = "\(domain)/\(item.label)"
+            let arguments: [String]
+            switch launchctlAction {
+            case "load", "unload": arguments = [launchctlAction, plistPath ?? ""]
+            case "kickstart": arguments = ["kickstart", "-k", target]
+            case "remove": arguments = ["remove", item.label]
+            default: arguments = [launchctlAction, target]
+            }
+            let command = (["/bin/launchctl"] + arguments).map(shq).joined(separator: " ")
+
             var success = false
             var output = ""
 
-            // Execute command based on privilege requirements
             if needsSudo {
-                // Use privileged command execution for daemons/system services
-                let result = try! await runSUCommand(
-                    command,
-                    errorContext: "Daemon operation failed",
-                    throwOnFailure: false
-                )
-                success = result.0
-                output = result.1
+                if HelperToolManager.shared.isHelperToolInstalled {
+                    // Typed helper call: fixed executable, validated label/domain/plist.
+                    let result = await HelperToolManager.shared.launchctl(action: launchctlAction, domain: domain, label: item.label, plistPath: plistPath)
+                    success = result.0
+                    output = result.1
+                } else {
+                    let result = runWithAdminPrompt(command)
+                    success = result.0
+                    output = result.1
+                }
+                if !success {
+                    printOS("Daemon operation failed: \(output)")
+                }
             } else {
-                // Use direct shell command for user agents
-                let result = await Task.detached {
-                    return runDirectShellCommand(command: command)
+                // User agents: run as the user, no shell.
+                let result = await Task.detached { () -> (Bool, String) in
+                    let process = Process()
+                    process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+                    process.arguments = arguments
+                    let pipe = Pipe()
+                    process.standardOutput = pipe
+                    process.standardError = pipe
+                    do { try process.run() } catch { return (false, error.localizedDescription) }
+                    let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                    process.waitUntilExit()
+                    return (process.terminationStatus == 0, String(data: data, encoding: .utf8) ?? "")
                 }.value
                 success = result.0
                 output = result.1

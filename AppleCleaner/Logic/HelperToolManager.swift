@@ -21,6 +21,19 @@ public protocol HelperToolProtocol {
     /// source or its destination inside a `/Users/<name>/.Trash` folder.
     /// `createDirectory` / `removeEmptyDirectory` must also be inside a Trash folder.
     func moveItems(sources: [String], destinations: [String], createDirectory: String?, removeEmptyDirectory: String?, withReply reply: @escaping (Bool, String) -> Void)
+    /// Runs /bin/launchctl with a fixed action. `action`: bootout, enable, disable, kickstart,
+    /// remove (label based) or load, unload (root-owned plist in [/System]/Library/LaunchDaemons|LaunchAgents).
+    /// `domain`: "system", "gui/<uid>" or "user/<uid>".
+    func launchctl(action: String, domain: String, label: String, plistPath: String?, withReply reply: @escaping (Bool, String) -> Void)
+    /// Sends a signal with /usr/bin/pkill. `signal`: HUP, INT, QUIT, KILL, TERM, USR1, USR2 or 1-31.
+    func signalProcesses(signal: String, pattern: String, matchFullCommandLine: Bool, withReply reply: @escaping (Bool, String) -> Void)
+    /// Unloads a kernel extension by bundle identifier.
+    func unloadKext(bundleID: String, withReply reply: @escaping (Bool, String) -> Void)
+    /// `pkgutil --forget <packageID>`.
+    func forgetPackage(packageID: String, withReply reply: @escaping (Bool, String) -> Void)
+    /// Creates /usr/local/bin/applecleaner -> `target`. `target` must be the executable of an
+    /// app bundle signed like the allowed client (same identifier and team).
+    func installCLISymlink(target: String, withReply reply: @escaping (Bool, String) -> Void)
 }
 
 enum HelperToolAction {
@@ -256,6 +269,43 @@ class HelperToolManager: ObservableObject {
                 continuation.resume(returning: (success, output))
             }
         }
+    }
+
+    // MARK: - Typed system operations (see HelperToolProtocol)
+
+    /// Calls the helper with a reply of (Bool, String). Fails if the helper is not installed.
+    private func callHelper(_ body: @escaping (HelperToolProtocol, @escaping (Bool, String) -> Void) -> Void) async -> (Bool, String) {
+        guard isHelperToolInstalled else { return (false, "XPC: Helper tool is not installed") }
+        guard let connection = getConnection() else { return (false, "XPC: Connection not available") }
+        return await withCheckedContinuation { continuation in
+            guard let proxy = connection.remoteObjectProxyWithErrorHandler({ error in
+                continuation.resume(returning: (false, "XPC: Connection error: \(error.localizedDescription)"))
+            }) as? HelperToolProtocol else {
+                continuation.resume(returning: (false, "XPC: Failed to get remote object"))
+                return
+            }
+            body(proxy) { success, output in continuation.resume(returning: (success, output)) }
+        }
+    }
+
+    func launchctl(action: String, domain: String, label: String, plistPath: String? = nil) async -> (Bool, String) {
+        await callHelper { $0.launchctl(action: action, domain: domain, label: label, plistPath: plistPath, withReply: $1) }
+    }
+
+    func signalProcesses(signal: String, pattern: String, matchFullCommandLine: Bool) async -> (Bool, String) {
+        await callHelper { $0.signalProcesses(signal: signal, pattern: pattern, matchFullCommandLine: matchFullCommandLine, withReply: $1) }
+    }
+
+    func unloadKext(bundleID: String) async -> (Bool, String) {
+        await callHelper { $0.unloadKext(bundleID: bundleID, withReply: $1) }
+    }
+
+    func forgetPackage(packageID: String) async -> (Bool, String) {
+        await callHelper { $0.forgetPackage(packageID: packageID, withReply: $1) }
+    }
+
+    func installCLISymlink(target: String) async -> (Bool, String) {
+        await callHelper { $0.installCLISymlink(target: target, withReply: $1) }
     }
 
     // Create/reuse XPC connection

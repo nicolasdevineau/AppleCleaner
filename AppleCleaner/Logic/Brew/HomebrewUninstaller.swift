@@ -196,7 +196,7 @@ class HomebrewUninstaller {
 
             // Kill any remaining processes (belt and suspenders approach)
             for processName in processNamesToKill {
-                try await runPrivilegedCommand("pkill -9 -f \(shq(processName)) 2>/dev/null || killall -9 \(shq(processName)) 2>/dev/null || true")
+                await signalAsRoot("KILL", processName, matchFullCommandLine: true)
             }
 
             // Collect app paths
@@ -401,12 +401,7 @@ class HomebrewUninstaller {
     // MARK: - Uninstall Directive Handlers
 
     private func handleEarlyScript(_ value: [String: Any]) async throws {
-        guard let executable = value["executable"] as? String else { return }
-
-        let args = (value["args"] as? [String]) ?? []
-        let command = ([executable] + args).map(shq).joined(separator: " ")
-
-        try await runPrivilegedCommand(command)
+        try await runCaskScript(value)
     }
 
     private func handleLaunchctl(_ value: String) async throws {
@@ -414,23 +409,25 @@ class HomebrewUninstaller {
         let systemPlistPath = "/Library/LaunchDaemons/\(value).plist"
         let userPlistPath = NSHomeDirectory() + "/Library/LaunchAgents/\(value).plist"
 
-        // Unload the service and kill the process
-        do {
-            // Try bootout first (modern launchctl)
-            try await runPrivilegedCommand("launchctl bootout system/\(shq(value)) 2>/dev/null || launchctl unload \(shq(systemPlistPath)) 2>/dev/null || true")
-            // Force kill the process if still running
-            try await runPrivilegedCommand("pkill -9 -f \(shq(value)) 2>/dev/null || true")
-        } catch {
-            printOS("Failed to unload system service: \(error.localizedDescription)")
+        // System domain (root, typed helper call): bootout first, then the legacy unload.
+        let bootout = await rootCall({ await HelperToolManager.shared.launchctl(action: "bootout", domain: "system", label: value) },
+                                     fallback: "/bin/launchctl bootout \(shq("system/" + value))")
+        if !bootout.0 && FileManager.default.fileExists(atPath: systemPlistPath) {
+            let unload = await rootCall({ await HelperToolManager.shared.launchctl(action: "unload", domain: "system", label: value, plistPath: systemPlistPath) },
+                                        fallback: "/bin/launchctl unload \(shq(systemPlistPath))")
+            if !unload.0 { printOS("Failed to unload system service \(value): \(unload.1)") }
         }
 
-        do {
-            try await runPrivilegedCommand("launchctl bootout gui/$UID/\(shq(value)) 2>/dev/null || launchctl unload \(shq(userPlistPath)) 2>/dev/null || true")
-            // Force kill the process if still running
-            try await runPrivilegedCommand("pkill -9 -f \(shq(value)) 2>/dev/null || true")
-        } catch {
-            printOS("Failed to unload user service: \(error.localizedDescription)")
+        // User domain: no root needed. (Before, this ran through the root helper, where $UID
+        // is 0, so it targeted gui/0 instead of the user's own GUI domain.)
+        let userTarget = "gui/\(getuid())/\(value)"
+        if runAsUser("/bin/launchctl", ["bootout", userTarget]).0 == false,
+           FileManager.default.fileExists(atPath: userPlistPath) {
+            _ = runAsUser("/bin/launchctl", ["unload", userPlistPath])
         }
+
+        // Force kill the process if still running
+        await signalAsRoot("KILL", value, matchFullCommandLine: true)
 
         // Delete the plist files using trash
         var plistPaths: [URL] = []
@@ -446,29 +443,18 @@ class HomebrewUninstaller {
     }
 
     private func handleQuit(_ value: String) async throws {
-        // First try using the bundle ID with killall (works with bundle IDs)
-        var command = "killall -15 \(shq(value)) 2>/dev/null || true"
-        do {
-            _ = try await runPrivilegedCommand(command)
-        } catch {
-            printOS("killall failed for \(value): \(error.localizedDescription)")
-        }
-
-        // Also try pkill with partial match in case it's a process name
-        command = "pkill -15 -f \(shq(value)) 2>/dev/null || true"
-        do {
-            _ = try await runPrivilegedCommand(command)
-        } catch {
-            printOS("pkill failed for \(value): \(error.localizedDescription)")
-        }
+        // Process name match first (what killall did), then full command line match.
+        await signalAsRoot("TERM", value, matchFullCommandLine: false)
+        await signalAsRoot("TERM", value, matchFullCommandLine: true)
     }
 
     private func handleSignal(_ value: [Any]) async throws {
-        guard value.count >= 2,
-              let signal = value[0] as? String,
-              let process = value[1] as? String else { return }
-
-        try await runPrivilegedCommand("pkill -\(signal) \(shq(process))")
+        guard value.count >= 2, let process = value[1] as? String else { return }
+        let signal: String
+        if let name = value[0] as? String { signal = name }
+        else if let number = value[0] as? Int { signal = String(number) }
+        else { return }
+        await signalAsRoot(signal, process, matchFullCommandLine: false)
     }
 
     private func handleLoginItem(_ value: String) async throws {
@@ -483,22 +469,46 @@ class HomebrewUninstaller {
     }
 
     private func handleKext(_ value: String) async throws {
-        try await runPrivilegedCommand("kextunload -b \(shq(value))")
+        let result = await rootCall({ await HelperToolManager.shared.unloadKext(bundleID: value) },
+                                    fallback: "/sbin/kextunload -b \(shq(value))")
+        if !result.0 { printOS("Failed to unload kext \(value): \(result.1)") }
     }
 
     private func handleScript(_ value: [String: Any]) async throws {
+        try await runCaskScript(value)
+    }
+
+    /// Homebrew's `script:` / `early_script:` stanza. Homebrew only elevates when the cask
+    /// says `sudo: true` (https://docs.brew.sh/Cask-Cookbook). Without it the script now runs
+    /// as the user; with it, macOS asks for the administrator password, instead of the helper
+    /// silently running a vendor script as root.
+    private func runCaskScript(_ value: [String: Any]) async throws {
         guard let executable = value["executable"] as? String else { return }
-
         let args = (value["args"] as? [String]) ?? []
-        let command = ([executable] + args).map(shq).joined(separator: " ")
+        let needsRoot = (value["sudo"] as? Bool) ?? false
+        let mustSucceed = (value["must_succeed"] as? Bool) ?? true
 
-        try await runPrivilegedCommand(command)
+        let result: (Bool, String)
+        if needsRoot {
+            result = runWithAdminPrompt(([executable] + args).map(shq).joined(separator: " "))
+        } else {
+            guard executable.hasPrefix("/") else {
+                printOS("Skipped uninstall script with a relative path: \(executable)")
+                return
+            }
+            result = runAsUser(executable, args)
+        }
+        if !result.0 {
+            printOS("Uninstall script failed (\(executable)): \(result.1)")
+            if mustSucceed { throw NSError(domain: "HomebrewUninstaller", code: 1, userInfo: [NSLocalizedDescriptionKey: result.1]) }
+        }
     }
 
     private func handlePkgutil(_ value: String) async throws {
         // Get list of files from pkgutil
-        let filesResult = try await runPrivilegedCommand("pkgutil --files \(shq(value)) 2>/dev/null || echo ''")
-        let files = filesResult.components(separatedBy: "\n").filter { !$0.isEmpty }
+        // Reading a receipt needs no privileges.
+        let filesResult = runAsUser("/usr/sbin/pkgutil", ["--files", value])
+        let files = filesResult.0 ? filesResult.1.components(separatedBy: "\n").filter { !$0.isEmpty } : []
 
         // Collect files for batch deletion (they're relative to /)
         var pathsToDelete: [URL] = []
@@ -515,7 +525,9 @@ class HomebrewUninstaller {
         }
 
         // Forget the package
-        try await runPrivilegedCommand("pkgutil --forget \(shq(value))")
+        let forget = await rootCall({ await HelperToolManager.shared.forgetPackage(packageID: value) },
+                                    fallback: "/usr/sbin/pkgutil --forget \(shq(value))")
+        if !forget.0 { printOS("Failed to forget package \(value): \(forget.1)") }
     }
 
     private func handleDelete(_ path: String) async throws {
@@ -558,14 +570,35 @@ class HomebrewUninstaller {
         return path
     }
 
-    @discardableResult
-    private func runPrivilegedCommand(_ command: String) async throws -> String {
-        let result = try await runSUCommand(
-            command,
-            errorContext: "Homebrew uninstall operation failed",
-            throwOnFailure: true
-        )
+    /// Sends a signal as root through the helper's typed pkill call (failures are logged, as
+    /// the old `|| true` commands ignored them).
+    private func signalAsRoot(_ signal: String, _ pattern: String, matchFullCommandLine: Bool) async {
+        let fallback = "/usr/bin/pkill -\(shq(signal))" + (matchFullCommandLine ? " -f " : " ") + "\(shq(pattern)) ; true"
+        let result = await rootCall({ await HelperToolManager.shared.signalProcesses(signal: signal, pattern: pattern, matchFullCommandLine: matchFullCommandLine) },
+                                    fallback: fallback)
+        if !result.0 { printOS("Signal \(signal) to \(pattern) failed: \(result.1)") }
+    }
 
-        return result.1
+    /// Typed helper call when the helper is installed; otherwise the old behaviour, a root
+    /// command behind the administrator password prompt (all values quoted with `shq`).
+    private func rootCall(_ helperCall: () async -> (Bool, String), fallback: String) async -> (Bool, String) {
+        if HelperToolManager.shared.isHelperToolInstalled {
+            return await helperCall()
+        }
+        return runWithAdminPrompt(fallback)
+    }
+
+    /// Runs an executable as the current user, without a shell.
+    private func runAsUser(_ executable: String, _ arguments: [String]) -> (Bool, String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do { try process.run() } catch { return (false, error.localizedDescription) }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return (process.terminationStatus == 0, String(data: data, encoding: .utf8) ?? "")
     }
 }
