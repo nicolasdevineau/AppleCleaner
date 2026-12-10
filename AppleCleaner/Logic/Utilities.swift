@@ -849,49 +849,30 @@ func runWithAdminPrompt(_ command: String) -> (Bool, String) {
     performPrivilegedCommands(commands: command)
 }
 
-// MARK: - Unified Privileged Command Execution
-/// Unified wrapper for executing privileged commands with automatic fallback
-/// Tries helper tool first if installed, falls back to Authorization Services (password prompt)
+// MARK: - Privileged shell commands (administrator prompt only)
+/// Runs a root shell command behind the administrator password prompt. The privileged helper
+/// no longer runs shell commands at all: it only exposes typed operations
+/// (see HelperToolProtocol). Every interpolated value must go through `shq`.
 func runSUCommand(
     _ command: String,
     errorContext: String? = nil,
-    skipHelperCheck: Bool = false,
     throwOnFailure: Bool = false
 ) async throws -> (success: Bool, output: String) {
+    let (success, output) = runWithAdminPrompt(command)
 
-    // Pattern 1: Skip helper check (for CLI diagnostics)
-    if skipHelperCheck {
-        let result = await HelperToolManager.shared.runCommand(command, skipHelperCheck: true)
-        return result
-    }
-    
-    // Pattern 2: Try helper if installed
-    if HelperToolManager.shared.isHelperToolInstalled {
-        let result = await HelperToolManager.shared.runCommand(command)
-        if result.0 {
-            return result
-        }
-
-        // Helper failed, log if errorContext provided
-        if let context = errorContext {
-            printOS("\(context): \(result.1)")
-        }
-    }
-
-    // Pattern 3: Fallback to Authorization Services (prompts for password)
-    let (success, output) = performPrivilegedCommands(commands: command)
-
-    // Log custom error if provided and command failed
     if !success, let context = errorContext {
         printOS("\(context): \(output)")
     }
-
-    // Throw error if requested
     if throwOnFailure && !success {
         throw NSError(domain: "SU Command", code: 1, userInfo: [NSLocalizedDescriptionKey: output])
     }
-
     return (success, output)
+}
+
+/// A path inside the user's private temporary folder (not the shared /tmp, where another
+/// account could create the same name first).
+func privateTempPath(_ name: String) -> String {
+    (NSTemporaryDirectory() as NSString).appendingPathComponent(name)
 }
 
 
