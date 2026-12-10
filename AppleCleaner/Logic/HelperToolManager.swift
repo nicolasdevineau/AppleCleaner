@@ -17,6 +17,10 @@ public protocol HelperToolProtocol {
     func runCommand(command: String, withReply reply: @escaping (Bool, String) -> Void)
     func runThinning(atPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runBundleThinning(bundlePath: String, withReply reply: @escaping (Bool, String, [String: UInt64]) -> Void)
+    /// Moves files to or from the user's Trash without a shell. Every move must have its
+    /// source or its destination inside a `/Users/<name>/.Trash` folder.
+    /// `createDirectory` / `removeEmptyDirectory` must also be inside a Trash folder.
+    func moveItems(sources: [String], destinations: [String], createDirectory: String?, removeEmptyDirectory: String?, withReply reply: @escaping (Bool, String) -> Void)
 }
 
 enum HelperToolAction {
@@ -230,6 +234,29 @@ class HelperToolManager: ObservableObject {
         }
     }
 
+
+    // Typed, shell-free file moves to/from the Trash (see HelperToolProtocol.moveItems)
+    func moveItems(sources: [String], destinations: [String], createDirectory: String?, removeEmptyDirectory: String?) async -> (Bool, String) {
+        guard isHelperToolInstalled else {
+            return (false, "XPC: Helper tool is not installed")
+        }
+        guard let connection = getConnection() else {
+            return (false, "XPC: Connection not available")
+        }
+
+        return await withCheckedContinuation { continuation in
+            guard let proxy = connection.remoteObjectProxyWithErrorHandler({ error in
+                continuation.resume(returning: (false, "XPC: Connection error: \(error.localizedDescription)"))
+            }) as? HelperToolProtocol else {
+                continuation.resume(returning: (false, "XPC: Failed to get remote object"))
+                return
+            }
+
+            proxy.moveItems(sources: sources, destinations: destinations, createDirectory: createDirectory, removeEmptyDirectory: removeEmptyDirectory) { success, output in
+                continuation.resume(returning: (success, output))
+            }
+        }
+    }
 
     // Create/reuse XPC connection
     private func getConnection() -> NSXPCConnection? {
