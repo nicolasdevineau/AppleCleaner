@@ -584,14 +584,15 @@ struct DaemonView: View {
         // `sudo launchctl list` always failed without a terminal, so every system daemon showed
         // as "Not Loaded". Ask the helper (read-only typed call) when it is installed.
         if HelperToolManager.shared.isHelperToolInstalled {
+            final class ResultBox: @unchecked Sendable { var value: (Bool, String) = (false, "") }
+            let box = ResultBox()
             let semaphore = DispatchSemaphore(value: 0)
-            var systemResult: (Bool, String) = (false, "")
             Task.detached {
-                systemResult = await HelperToolManager.shared.listSystemServices()
+                box.value = await HelperToolManager.shared.listSystemServices()
                 semaphore.signal()
             }
-            if semaphore.wait(timeout: .now() + 10) == .success, systemResult.0 {
-                parseStatusOutput(systemResult.1, into: &statusMap, context: "system")
+            if semaphore.wait(timeout: .now() + 10) == .success, box.value.0 {
+                parseStatusOutput(box.value.1, into: &statusMap, context: "system")
             }
         }
         
