@@ -199,7 +199,7 @@ class FileManagerUndo {
 
         // Add bundle folder cleanup command if we have one to remove
         let finalCommands = if let bundleFolder = bundleFolderToRemove {
-            "\(commands) ; /bin/rmdir \"\(bundleFolder)\""
+            "\(commands) ; /bin/rmdir \(shq(bundleFolder))"
         } else {
             commands
         }
