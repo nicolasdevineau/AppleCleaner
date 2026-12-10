@@ -885,13 +885,21 @@ struct LaunchItemRowView: View {
         let actionText = action.capitalized
         let message = "Are you sure you want to \(action) '\(item.label)'?"
         
+        // Ignore a second click while a confirmation or an action is already pending
+        // (two stacked confirmations could run the same action twice).
+        guard !isPerformingAction else { return }
+
         if showConfirmation {
+            isPerformingAction = true   // disables the buttons until the alert is answered
             showCustomAlert(
                 title: "Confirm \(actionText)",
                 message: message,
                 style: .warning,
                 onOk: {
                     executeLaunchctlCommand(action)
+                },
+                onCancel: {
+                    isPerformingAction = false
                 }
             )
         } else {
