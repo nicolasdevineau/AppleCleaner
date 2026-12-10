@@ -880,3 +880,52 @@ func runSUCommand(
 
     return (success, output)
 }
+
+
+// MARK: - User content protection (AppleCleaner fork)
+//
+// Leftover search also scans folders where people keep their own work (e.g. ~/Documents).
+// A folder there that merely shares an app's name (e.g. ~/Documents/OpenSCAD) used to be
+// pre-selected and deleted with the app (upstream issue #587). Such paths are still listed,
+// but never selected automatically: the user has to tick them explicitly.
+
+/// Folders under the home directory that hold user-created content.
+private let userContentFolderNames = ["Documents", "Desktop", "Downloads", "Movies", "Music", "Pictures", "Public"]
+
+/// True when `url` is user content that must not be selected for deletion automatically:
+/// anything inside ~/Documents, ~/Desktop, ~/Downloads, ~/Movies, ~/Music, ~/Pictures, ~/Public,
+/// iCloud Drive (~/Library/Mobile Documents), or a non-hidden item directly in the home folder.
+func isUserContentPath(_ url: URL) -> Bool {
+    let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+    let path = url.standardizedFileURL.path
+    guard path.hasPrefix(home + "/") else { return false }
+
+    let relative = String(path.dropFirst(home.count + 1))
+    let components = relative.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+    guard let first = components.first else { return false }
+
+    if userContentFolderNames.contains(first) { return true }
+    if components.count >= 2, first == "Library", components[1] == "Mobile Documents" { return true }
+    // Direct child of the home folder that is not hidden (hidden ones like ~/.config are app data).
+    if components.count == 1, !first.hasPrefix(".") { return true }
+    return false
+}
+
+/// Removes user content paths from an automatic selection.
+func excludingUserContent<S: Sequence>(_ urls: S) -> Set<URL> where S.Element == URL {
+    Set(urls.filter { !isUserContentPath($0) })
+}
+
+/// Small warning shown next to a file that lives in a user content folder.
+struct UserContentWarningBadge: View {
+    let path: URL
+
+    var body: some View {
+        if isUserContentPath(path) {
+            Label("Personal folder: not selected automatically, check before deleting", systemImage: "exclamationmark.triangle.fill")
+                .labelStyle(.iconOnly)
+                .foregroundStyle(.orange)
+                .help("This item is in a personal folder (Documents, Desktop, home…). It may contain your own files, so it is not selected automatically. Check its contents before selecting it.")
+        }
+    }
+}

@@ -207,11 +207,11 @@ struct ZombieView: View {
                                 Spacer()
 
                                 HStack(spacing: 10) {
-                                    Button(selectedZombieItemsLocal.count == memoizedFiles.count ? "Deselect All" : "Select All") {
-                                        if selectedZombieItemsLocal.count == memoizedFiles.count {
+                                    Button(excludingUserContent(memoizedFiles).isSubset(of: selectedZombieItemsLocal) ? "Deselect All" : "Select All") {
+                                        if excludingUserContent(memoizedFiles).isSubset(of: selectedZombieItemsLocal) {
                                             selectedZombieItemsLocal.removeAll()
                                         } else {
-                                            selectedZombieItemsLocal = Set(memoizedFiles)
+                                            selectedZombieItemsLocal.formUnion(excludingUserContent(memoizedFiles))
                                         }
                                         updateTotalSizes()
                                     }
@@ -513,8 +513,8 @@ struct ZombieView: View {
             },
             set: { newValue in
                 if newValue {
-                    // Only select files that are currently in memoizedFiles
-                    selectedZombieItemsLocal = Set(memoizedFiles)
+                    // Only select files that are currently in memoizedFiles (never personal folders)
+                    selectedZombieItemsLocal = excludingUserContent(memoizedFiles)
                 } else {
                     // Only deselect files that are currently in memoizedFiles
                     let filesToDeselect = Set(memoizedFiles)
@@ -670,7 +670,7 @@ struct ZombieView: View {
             }
         } else {
             // Select all files in this category (that are in memoizedFiles)
-            let filesToSelect = group.files.filter { memoizedFiles.contains($0) }
+            let filesToSelect = group.files.filter { memoizedFiles.contains($0) && !isUserContentPath($0) }
             for file in filesToSelect {
                 selectedZombieItemsLocal.insert(file)
             }
@@ -734,6 +734,8 @@ struct ZombieFileDetailsItem: View {
                     if let imageView = folderImages(for: path.path) {
                         imageView
                     }
+
+                    UserContentWarningBadge(path: path)
                 }
 
                 path.path.pathWithArrows(separatorColor: ThemeColors.shared(for: colorScheme).primaryText)

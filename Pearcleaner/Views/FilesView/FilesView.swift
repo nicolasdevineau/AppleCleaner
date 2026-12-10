@@ -630,6 +630,8 @@ struct FileDetailsItem: View {
                         imageView
                     }
 
+                    UserContentWarningBadge(path: path)
+
                     if ZombieFileStorage.shared.isPathAssociated(path) {
                         Image(systemName: "link")
                             .resizable()

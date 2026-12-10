@@ -805,7 +805,9 @@ class AppPathFinder {
             self.appInfo.arch = arch
             self.appState?.appInfo = self.appInfo
             if !self.undo {
-                self.appState?.selectedItems = Set(updatedCollection)
+                // The app bundle itself stays selected even if it lives on the Desktop or in Downloads.
+                self.appState?.selectedItems = excludingUserContent(updatedCollection)
+                    .union(updatedCollection.filter { $0.standardizedFileURL == self.appInfo.path.standardizedFileURL })
             }
             self.appState?.progressStep = 0
             self.appState?.showProgress = false
