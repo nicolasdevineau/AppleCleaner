@@ -8,6 +8,7 @@
 
 import SwiftUI
 import ServiceManagement
+import os
 import AlinFoundation
 
 /// launchd label -> state found by `launchctl list`, and the listing it came from
@@ -1239,7 +1240,7 @@ struct LaunchItemRowView: View {
                 isPerformingAction = false
 
                 if success {
-                    printOS("Successfully executed: \(command)")
+                    printOS("Successfully executed: \(command)", logType: .default)
                     // Success - refresh the list after a short delay
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         onUpdate()
@@ -1390,7 +1391,7 @@ enum OrphanServiceRemover {
                             style: .critical)
             return
         }
-        printOS("Removed orphaned services: \(items.map(\.label).joined(separator: ", "))")
+        printOS("Removed orphaned services: \(items.map(\.label).joined(separator: ", "))", logType: .default)
         if items.contains(where: \.isSubmittedByServiceManagement) {
             showCustomAlert(
                 title: String(localized: "Orphaned Services Removed"),

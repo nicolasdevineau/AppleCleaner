@@ -741,7 +741,9 @@ func sendStopNotificationFW() {
 
 func formatRelativeTime(_ date: Date) -> String {
     let formatter = RelativeDateTimeFormatter()
-    formatter.unitsStyle = .abbreviated
+    // .full: in French the abbreviated style printed "Mis à jour -27 s" instead of
+    // "il y a 27 secondes" (seen on macOS 27.3).
+    formatter.unitsStyle = .full
     return formatter.localizedString(for: date, relativeTo: Date())
 }
 
