@@ -34,6 +34,46 @@ struct PearCLI: ParsableCommand {
         Self.fsm = fsm
     }
 
+    /// Installed apps, completely loaded before returning.
+    ///
+    /// `getSortedApps` waits for its workers, and the workers render the app icons with
+    /// `DispatchQueue.main.sync`: called on the main thread it would deadlock. The orphan
+    /// commands used to start it in the background without waiting for it, so the search
+    /// ran with an empty list and the files of every installed app looked orphaned.
+    /// Here the load runs in the background while the main run loop keeps serving the
+    /// main queue until the list is there.
+    static func loadInstalledApps() -> [AppInfo] {
+        final class Loaded { var apps: [AppInfo]? }
+        let result = Loaded()
+        let folderPaths = PearCLI.fsm.folderPaths
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let apps = getSortedApps(paths: folderPaths, useStreaming: false)
+            DispatchQueue.main.async { result.apps = apps }
+        }
+        while result.apps == nil {
+            RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05))
+        }
+        return result.apps ?? []
+    }
+
+    /// Orphaned files, searched against the complete list of installed apps.
+    /// Stops the command if that list is empty: every file would be reported as orphaned.
+    static func findOrphanedFiles() -> [URL] {
+        let installedApps = loadInstalledApps()
+        guard !installedApps.isEmpty else {
+            printOS("Error: no installed application found in \(PearCLI.fsm.folderPaths.joined(separator: ", ")).")
+            printOS("The orphaned files search needs the list of installed apps, nothing was searched.\n")
+            Foundation.exit(1)
+        }
+        return ReversePathsSearcher(
+            locations: PearCLI.locations,
+            fsm: PearCLI.fsm,
+            sortedApps: installedApps
+        )
+            .reversePathsSearchCLI()
+    }
+
 //    struct Run: ParsableCommand {
 //        static var configuration = CommandConfiguration(
 //            commandName: "run",
@@ -87,19 +127,8 @@ struct PearCLI: ParsableCommand {
         )
 
         func run() throws {
-            // Get installed apps for filtering
-            DispatchQueue.global(qos: .userInitiated).async {
-                let _ = getSortedApps(paths: PearCLI.fsm.folderPaths, useStreaming: false)
-            }
-
-
-            // Find orphaned files
-            let foundPaths = ReversePathsSearcher(
-                locations: PearCLI.locations,
-                fsm: PearCLI.fsm,
-                sortedApps: AppState.shared.sortedApps
-            )
-                .reversePathsSearchCLI()
+            // Find orphaned files (the installed apps are loaded first, see findOrphanedFiles)
+            let foundPaths = PearCLI.findOrphanedFiles()
 
             // Print each path in the array to the console
             for path in foundPaths {
@@ -211,20 +240,18 @@ struct PearCLI: ParsableCommand {
                 "Remove ALL orphaned files (To ignore files, add them to the exception list within AppleCleaner settings)"
         )
 
+        @Flag(name: .long, help: "Do not ask for confirmation before moving the files to the Trash")
+        var yes: Bool = false
+
         func run() throws {
 
-            // Get installed apps for filtering
-            DispatchQueue.global(qos: .userInitiated).async {
-                let _ = getSortedApps(paths: PearCLI.fsm.folderPaths, useStreaming: false)
-            }
+            // Find orphaned files (the installed apps are loaded first, see findOrphanedFiles)
+            let foundPaths = PearCLI.findOrphanedFiles()
 
-            // Find orphaned files
-            let foundPaths = ReversePathsSearcher(
-                locations: PearCLI.locations,
-                fsm: PearCLI.fsm,
-                sortedApps: AppState.shared.sortedApps
-            )
-                .reversePathsSearchCLI()
+            if foundPaths.isEmpty {
+                printOS("No orphaned files found.\n")
+                Foundation.exit(0)
+            }
 
             // Check if any file is protected (non-writable)
             let protectedFiles = foundPaths.filter {
@@ -245,7 +272,33 @@ struct PearCLI: ParsableCommand {
             for file in foundPaths where needsExplicitSelection(file) {
                 printOS("Skipped (personal or shared app-group folder, delete manually if needed): \(file.path)")
             }
-            let success = moveFilesToTrashCLI(at: Array(excludingUserContent(foundPaths)))
+            let filesToDelete = Array(excludingUserContent(foundPaths)).sorted { $0.path < $1.path }
+
+            if filesToDelete.isEmpty {
+                printOS("Nothing to remove.\n")
+                Foundation.exit(0)
+            }
+
+            // Show what is about to be removed and ask before doing it
+            for file in filesToDelete {
+                printOS(file.path)
+            }
+            if !yes {
+                guard isatty(STDIN_FILENO) != 0 else {
+                    printOS("\nRefusing to remove \(filesToDelete.count) orphaned files without confirmation.")
+                    printOS("Check the list above, then run again with --yes.\n")
+                    Foundation.exit(1)
+                }
+                print("\nMove these \(filesToDelete.count) orphaned files to the Trash? [y/N] ", terminator: "")
+                fflush(stdout)
+                let answer = readLine()?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+                guard answer == "y" || answer == "yes" else {
+                    printOS("Cancelled, nothing was removed.\n")
+                    Foundation.exit(1)
+                }
+            }
+
+            let success = moveFilesToTrashCLI(at: filesToDelete)
             if success {
                 printOS("Orphaned files have been deleted successfully.\n")
                 Foundation.exit(0)

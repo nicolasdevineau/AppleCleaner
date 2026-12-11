@@ -215,7 +215,12 @@ class ReversePathsSearcher {
     }
 
     func reversePathsSearchCLI() -> [URL] {
-            self.processLocationsCLI()
+        // Without the installed apps nothing can be told apart: every file would be an orphan.
+        guard !sortedApps.isEmpty else {
+            printOS("Error: orphaned files search started without the list of installed apps, nothing was searched.")
+            return []
+        }
+        self.processLocationsCLI()
         return collection
     }
 
