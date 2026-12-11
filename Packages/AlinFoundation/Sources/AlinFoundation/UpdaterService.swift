@@ -83,11 +83,11 @@ class UpdaterService: ObservableObject {
         } else {
             var response: NSApplication.ModalResponse = .abort
             let alert = NSAlert()
-            alert.messageText = "Attention!"
-            alert.informativeText = "To avoid updater permission issues, please move \(Bundle.main.name) to your Applications folder before updating."
+            alert.messageText = "Attention!".localized()
+            alert.informativeText = String(format: "To avoid updater permission issues, please move %@ to your Applications folder before updating.".localized(), Bundle.main.name)
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "Okay")
-            alert.addButton(withTitle: "Ignore")
+            alert.addButton(withTitle: "Okay".localized())
+            alert.addButton(withTitle: "Ignore".localized())
             response = alert.runModal()
             return response == .alertSecondButtonReturn
         }
