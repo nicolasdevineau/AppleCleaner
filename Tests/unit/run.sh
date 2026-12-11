@@ -3,12 +3,12 @@
 # They exercise the sources of the app and of the root helper directly, in scratch folders,
 # without privileges.
 #
-# usage: Tests/unit/run.sh [lipo|helper|deeplink]...   (default: all)
+# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans]...   (default: all)
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-[ "$#" -gt 0 ] || set -- lipo helper deeplink
+[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans
 failed=0
 
 build_and_run() {
@@ -46,6 +46,12 @@ for suite in "$@"; do
                 "$ROOT/Shared/DeepLinkURL.swift" \
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/DeepLinkTests/main.swift"
+            ;;
+        orphans)
+            build_and_run OrphanMatchingTests \
+                "$ROOT/AppleCleaner/Logic/OrphanMatching.swift" \
+                "$ROOT/Tests/unit/Support/TestSupport.swift" \
+                "$ROOT/Tests/unit/OrphanMatchingTests/main.swift"
             ;;
         *) echo "unknown suite: $suite" >&2; exit 2 ;;
     esac

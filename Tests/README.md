@@ -29,7 +29,7 @@ folders of the temporary directory.
 
 ```sh
 Tests/unit/run.sh            # every suite
-Tests/unit/run.sh helper     # one suite: lipo, helper or deeplink
+Tests/unit/run.sh helper     # one suite: lipo, helper, deeplink or orphans
 ```
 
 | Suite | What it covers |
@@ -37,6 +37,7 @@ Tests/unit/run.sh helper     # one suite: lipo, helper or deeplink
 | `lipo` | thinning one universal binary: result, malformed tables, symbolic links |
 | `helper` | the root helper's path policy, its moves to and from the Trash (symbolic links, journal, overwrite) and its bundle thinning |
 | `deeplink` | the `applecleaner://` links sent to the app keep paths that contain `&`, `#`, `?`, spaces or accents |
+| `orphans` | the rules that keep out of the orphan list a publisher's folder and the files of apps with a short name |
 
 
 ## Automatic runs (`.github/workflows/checks.yml`)
