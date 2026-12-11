@@ -841,6 +841,31 @@ func shq(_ value: String) -> String {
     "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
 }
 
+// MARK: - Private system frameworks
+/// PackageKit, CommerceKit and StoreFoundation are private frameworks of macOS. They are
+/// weak-linked so that the app still starts on a system that no longer ships one of them.
+/// Calling into a framework that is absent crashes, so the code that needs one asks here first.
+enum PrivateFrameworks {
+    /// Package receipts and their lists of files (PackageKit).
+    static let hasPackageKit: Bool = hasClasses(["PKReceipt", "PKBOM"])
+
+    /// The folder where the App Store keeps its downloads (CommerceKit).
+    static let hasDownloadDirectory: Bool = hasFunction("CKDownloadDirectory")
+
+    /// App Store downloads (CommerceKit and StoreFoundation).
+    static let hasAppStoreDownloads: Bool = hasDownloadDirectory
+        && hasClasses(["CKPurchaseController", "CKDownloadQueue", "SSPurchase", "SSDownloadMetadata"])
+
+    private static func hasClasses(_ names: [String]) -> Bool {
+        names.allSatisfy { NSClassFromString($0) != nil }
+    }
+
+    private static func hasFunction(_ name: String) -> Bool {
+        // RTLD_DEFAULT: search every image loaded in the process.
+        dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) != nil
+    }
+}
+
 // MARK: - Administrator prompt
 /// Runs `command` as root through Authorization Services: macOS asks for an administrator
 /// password every time. Used, instead of the always-on helper, for the rare operations that

@@ -156,6 +156,9 @@ class AppStoreReset {
 
     /// Deletes the App Store download cache using CommerceKit's CKDownloadDirectory()
     private static func deleteDownloadCache() -> Bool {
+        // Without CommerceKit the folder cannot be located: report the step as failed.
+        guard PrivateFrameworks.hasDownloadDirectory else { return false }
+
         // Get download directory from CommerceKit (mas-cli approach)
         let downloadDirPath = CKDownloadDirectory(nil)
         let fileManager = FileManager.default

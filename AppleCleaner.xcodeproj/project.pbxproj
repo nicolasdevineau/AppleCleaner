@@ -36,7 +36,7 @@
 		C77B90182AF19382009CC655 /* AppCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77B90172AF19382009CC655 /* AppCommands.swift */; };
 		C77B901A2AF1938F009CC655 /* Logic.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77B90192AF1938F009CC655 /* Logic.swift */; };
 		C78121662BC892A000BE06BD /* FinderOpen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78121652BC892A000BE06BD /* FinderOpen.swift */; };
-		C783F93A2E9039EB003450E7 /* PackageKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C783F9392E9039EB003450E7 /* PackageKit.framework */; };
+		C783F93A2E9039EB003450E7 /* PackageKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C783F9392E9039EB003450E7 /* PackageKit.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
 		C78733BF2E674510008615F2 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78733BC2E674496008615F2 /* FileWatcher.swift */; };
 		C78D7B212D556F1A003DD49F /* AppPathsFetch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78D7B202D556F16003DD49F /* AppPathsFetch.swift */; };
 		C78FF5E12EC1A3B400FC610A /* AskPassCaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78FF5E02EC1A3B400FC610A /* AskPassCaller.swift */; };
@@ -991,7 +991,12 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = "$(APP_VERSION)";
 				ONLY_ACTIVE_ARCH = YES;
-				OTHER_LDFLAGS = "";
+				OTHER_LDFLAGS = (
+					"-weak_framework",
+					CommerceKit,
+					"-weak_framework",
+					StoreFoundation,
+				);
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=\"$(SRCROOT)/AppleCleaner/Logic/AppsUpdater/PrivateFrameworks/CommerceKit/module.modulemap\" -Xcc -fmodule-map-file=\"$(SRCROOT)/AppleCleaner/Logic/AppsUpdater/PrivateFrameworks/StoreFoundation/module.modulemap\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nicolasdevineau.AppleCleaner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1044,7 +1049,12 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = "$(APP_VERSION)";
-				OTHER_LDFLAGS = "";
+				OTHER_LDFLAGS = (
+					"-weak_framework",
+					CommerceKit,
+					"-weak_framework",
+					StoreFoundation,
+				);
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=\"$(SRCROOT)/AppleCleaner/Logic/AppsUpdater/PrivateFrameworks/CommerceKit/module.modulemap\" -Xcc -fmodule-map-file=\"$(SRCROOT)/AppleCleaner/Logic/AppsUpdater/PrivateFrameworks/StoreFoundation/module.modulemap\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nicolasdevineau.AppleCleaner;
 				PRODUCT_NAME = "$(TARGET_NAME)";

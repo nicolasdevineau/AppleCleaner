@@ -62,6 +62,11 @@ class AppStoreUpdater {
         progress: @escaping @Sendable (Double, String) -> Void,
         attemptCount: UInt32 = 3
     ) async throws {
+        guard PrivateFrameworks.hasAppStoreDownloads else {
+            await GlobalConsoleManager.shared.appendOutput("✗ The App Store frameworks of this macOS version are not available\n", source: CurrentPage.updater.title)
+            throw AppStoreUpdateError.downloadFailed("The App Store frameworks of this macOS version are not available")
+        }
+
         await GlobalConsoleManager.shared.appendOutput("Initiating App Store download for adamID \(adamID)...\n", source: CurrentPage.updater.title)
 
         do {

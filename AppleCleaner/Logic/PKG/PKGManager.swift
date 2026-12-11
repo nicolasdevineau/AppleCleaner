@@ -17,6 +17,8 @@ class PKGManager {
     /// - Parameter volume: Volume path (default: "/")
     /// - Returns: Array of PKReceipt objects
     static func getAllPackages(volume: String = "/") -> [PKReceipt] {
+        // Every other function here needs a receipt, so none runs without PackageKit.
+        guard PrivateFrameworks.hasPackageKit else { return [] }
         guard let receipts = PKReceipt.receiptsOnVolume(atPath: volume) as? [PKReceipt] else {
             return []
         }
