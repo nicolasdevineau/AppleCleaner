@@ -3,12 +3,12 @@
 # They exercise the sources of the app and of the root helper directly, in scratch folders,
 # without privileges.
 #
-# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans]...   (default: all)
+# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans|sentinel-swift6]...   (default: all)
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans
+[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans sentinel-swift6
 failed=0
 
 build_and_run() {
@@ -52,6 +52,22 @@ for suite in "$@"; do
                 "$ROOT/AppleCleaner/Logic/OrphanMatching.swift" \
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/OrphanMatchingTests/main.swift"
+            ;;
+        sentinel-swift6)
+            # Not a test program: Sentinel must compile in the Swift 6 language mode, where
+            # data races between threads are compile errors.
+            echo "== Sentinel in Swift 6 language mode"
+            if swiftc -swift-version 6 -typecheck \
+                "$ROOT/AppleCleanerSentinel/main.swift" \
+                "$ROOT/AppleCleanerSentinel/FileWatcher.swift" \
+                "$ROOT/Shared/DeepLinkURL.swift" 2>"$OUT/sentinel-swift6.log"; then
+                grep -E 'warning:' "$OUT/sentinel-swift6.log"
+                echo "PASS: Sentinel compiles in Swift 6 language mode"
+            else
+                cat "$OUT/sentinel-swift6.log"
+                echo "FAIL: Sentinel does not compile in Swift 6 language mode"
+                failed=$((failed + 1))
+            fi
             ;;
         *) echo "unknown suite: $suite" >&2; exit 2 ;;
     esac
