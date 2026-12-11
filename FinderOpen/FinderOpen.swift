@@ -56,7 +56,9 @@ class FinderOpen: FIFinderSync {
         // Consider only the first selected item
         let firstSelectedItem = selectedItems[0]
         let path = firstSelectedItem.path
-        NSWorkspace.shared.open(URL(string: "applecleaner://com.nicolasdevineau.AppleCleaner?path=\(path)")!)
+        if let link = DeepLinkURL.openApp(path: path, host: "com.nicolasdevineau.AppleCleaner") {
+            NSWorkspace.shared.open(link)
+        }
 
     }
 

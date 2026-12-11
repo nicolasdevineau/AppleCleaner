@@ -55,7 +55,9 @@ func checkApp(file: String) {
                 return
             } else {
                 if FileManager.default.isInTrash(app) {
-                    NSWorkspace.shared.open(URL(string: "applecleaner://openApp?path=\(file)")!)
+                    if let link = DeepLinkURL.openApp(path: file, host: "openApp") {
+                        NSWorkspace.shared.open(link)
+                    }
                 }
             }
         } else {

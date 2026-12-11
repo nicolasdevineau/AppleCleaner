@@ -12,7 +12,13 @@ enum DeepLinkURL {
     static let scheme = "applecleaner"
 
     /// Link asking the app to show the application at `path`.
+    /// URLComponents encodes the path as one query value, so a name that contains `&`, `#`
+    /// or `%` reaches the app unchanged.
     static func openApp(path: String, host: String) -> URL? {
-        URL(string: "\(scheme)://\(host)?path=\(path)")
+        var components = URLComponents()
+        components.scheme = scheme
+        components.host = host
+        components.queryItems = [URLQueryItem(name: "path", value: path)]
+        return components.url
     }
 }

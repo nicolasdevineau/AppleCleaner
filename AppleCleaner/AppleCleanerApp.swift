@@ -116,7 +116,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         // Open deep link for each app - DeeplinkManager will queue and process them sequentially
         for appURL in appURLs {
-            if let deepLinkURL = URL(string: "applecleaner://com.nicolasdevineau.AppleCleaner?path=\(appURL.path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? appURL.path)") {
+            if let deepLinkURL = DeepLinkURL.openApp(path: appURL.path, host: "com.nicolasdevineau.AppleCleaner") {
                 NSWorkspace.shared.open(deepLinkURL)
             }
         }
