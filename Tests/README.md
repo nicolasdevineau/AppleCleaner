@@ -30,7 +30,7 @@ folders of the temporary directory.
 
 ```sh
 Tests/unit/run.sh            # every suite
-Tests/unit/run.sh helper     # one suite: lipo, helper, deeplink, orphans, migration, sentinel-swift6 or branding
+Tests/unit/run.sh helper     # one suite: lipo, helper, deeplink, orphans, migration, localization, sentinel-swift6 or branding
 ```
 
 | Suite | What it covers |
@@ -40,6 +40,7 @@ Tests/unit/run.sh helper     # one suite: lipo, helper, deeplink, orphans, migra
 | `deeplink` | the `pwarecleaner://` links sent to the app keep paths that contain `&`, `#`, `?`, spaces or accents |
 | `orphans` | the rules that keep out of the orphan list a publisher's folder and the files of apps with a short name |
 | `migration` | the settings and the delete history kept under the former name are taken over once, without overwriting |
+| `localization` | the texts macOS shows outside the app's windows (the Services menu entry, the Finder extension's menu item) exist in every language of the app |
 | `sentinel-swift6` | Sentinel compiles in the Swift 6 language mode (data races are compile errors there) |
 | `branding` | no file name or text uses the former name, the icon has no apple (Apple's trademark guidelines, item 3), and the original app is named only in the credits |
 

@@ -3,12 +3,12 @@
 # They exercise the sources of the app and of the root helper directly, in scratch folders,
 # without privileges.
 #
-# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans|migration|sentinel-swift6|branding]...   (default: all)
+# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans|migration|localization|sentinel-swift6|branding]...   (default: all)
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans migration sentinel-swift6 branding
+[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans migration localization sentinel-swift6 branding
 failed=0
 
 build_and_run() {
@@ -58,6 +58,11 @@ for suite in "$@"; do
                 "$ROOT/PwareCleaner/Logic/FormerNameMigration.swift" \
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/FormerNameMigrationTests/main.swift"
+            ;;
+        localization)
+            build_and_run LocalizationTests \
+                "$ROOT/Tests/unit/Support/TestSupport.swift" \
+                "$ROOT/Tests/unit/LocalizationTests/main.swift"
             ;;
         branding)
             echo "== Branding (no Apple trademark in the name or the icon)"
