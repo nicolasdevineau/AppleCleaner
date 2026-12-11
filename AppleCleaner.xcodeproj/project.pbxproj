@@ -1014,7 +1014,7 @@
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=\"$(SRCROOT)/AppleCleaner/Logic/AppsUpdater/PrivateFrameworks/CommerceKit/module.modulemap\" -Xcc -fmodule-map-file=\"$(SRCROOT)/AppleCleaner/Logic/AppsUpdater/PrivateFrameworks/StoreFoundation/module.modulemap\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nicolasdevineau.AppleCleaner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				REGISTER_APP_GROUPS = YES;
+				REGISTER_APP_GROUPS = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "AppleCleaner/Logic/PKG/AppleCleaner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -1072,7 +1072,7 @@
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=\"$(SRCROOT)/AppleCleaner/Logic/AppsUpdater/PrivateFrameworks/CommerceKit/module.modulemap\" -Xcc -fmodule-map-file=\"$(SRCROOT)/AppleCleaner/Logic/AppsUpdater/PrivateFrameworks/StoreFoundation/module.modulemap\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nicolasdevineau.AppleCleaner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				REGISTER_APP_GROUPS = YES;
+				REGISTER_APP_GROUPS = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "AppleCleaner/Logic/PKG/AppleCleaner-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
@@ -1109,7 +1109,7 @@
 				MARKETING_VERSION = "$(APP_VERSION)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nicolasdevineau.AppleCleaner.FinderOpen;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				REGISTER_APP_GROUPS = YES;
+				REGISTER_APP_GROUPS = NO;
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -1142,7 +1142,7 @@
 				MARKETING_VERSION = "$(APP_VERSION)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nicolasdevineau.AppleCleaner.FinderOpen;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				REGISTER_APP_GROUPS = YES;
+				REGISTER_APP_GROUPS = NO;
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;

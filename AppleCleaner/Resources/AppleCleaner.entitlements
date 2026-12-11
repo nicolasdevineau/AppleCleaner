@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.nicolasdevineau.AppleCleaner</string>
+		<string>$(DEVELOPMENT_TEAM).com.nicolasdevineau.AppleCleaner</string>
 	</array>
 </dict>
 </plist>

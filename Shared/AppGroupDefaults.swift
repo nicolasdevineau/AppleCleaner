@@ -9,7 +9,12 @@
 import Foundation
 
 extension UserDefaults {
-    static let appGroup = UserDefaults(suiteName: "group.com.nicolasdevineau.AppleCleaner")!
+    /// "<team ID>.com.nicolasdevineau.AppleCleaner", written into Info.plist at build time.
+    /// On macOS an app group prefixed by the team ID needs no provisioning profile, unlike an
+    /// iOS-style "group." ID: with a free developer account a profile expires after 7 days.
+    static let appGroupIdentifier = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String ?? ""
+
+    static let appGroup = UserDefaults(suiteName: appGroupIdentifier) ?? .standard
 
     struct Keys {
         static let showAppIconInMenu = "showAppIconInMenu"
