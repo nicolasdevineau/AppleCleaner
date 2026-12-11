@@ -15,9 +15,9 @@ struct Condition: Codable {
     var excludeForce: [URL]?
 
     init(bundle_id: String, include: [String], exclude: [String], includeForce: [String]? = nil, excludeForce: [String]? = nil) {
-        self.bundle_id = bundle_id.pearFormat()
-        self.include = include.map { $0.pearFormat() }
-        self.exclude = exclude.map { $0.pearFormat() }
+        self.bundle_id = bundle_id.matchFormat()
+        self.include = include.map { $0.matchFormat() }
+        self.exclude = exclude.map { $0.matchFormat() }
         self.includeForce = includeForce?.compactMap { path in
             if let url = URL(string: path), FileManager.default.fileExists(atPath: url.path) {
                 return url

@@ -19,13 +19,13 @@ struct UpdateSettingsTab: View {
         VStack(spacing: 20) {
 
             // === Frequency ============================================================================================
-            PearGroupBox(header: { Text("Update Frequency").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) }, content: {
+            CleanerGroupBox(header: { Text("Update Frequency").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) }, content: {
                 FrequencyView(updater: updater)
                     .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
             })
 
             // === Release Notes ========================================================================================
-            PearGroupBox(header: { Text("Release Notes").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) }, content: {
+            CleanerGroupBox(header: { Text("Release Notes").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) }, content: {
                 RecentReleasesView(updater: updater)
                     .frame(height: 380)
                     .frame(maxWidth: .infinity)

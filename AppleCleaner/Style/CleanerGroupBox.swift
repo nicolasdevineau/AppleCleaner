@@ -6,7 +6,7 @@
 //
 import SwiftUI
 
-struct PearGroupBox<Header: View, Content: View, Footer: View>: View {
+struct CleanerGroupBox<Header: View, Content: View, Footer: View>: View {
     @Environment(\.colorScheme) var colorScheme
     @ObservedObject private var themeManager = ThemeManager.shared
     private let header: Header
@@ -16,7 +16,7 @@ struct PearGroupBox<Header: View, Content: View, Footer: View>: View {
 
     /// Example usage:
     /// ```
-    /// PearGroupBox(
+    /// CleanerGroupBox(
     ///     header: { Text("Header View") },
     ///     content: { Text("Content View") },
     ///     footer: { Text("Footer View") }
@@ -36,7 +36,7 @@ struct PearGroupBox<Header: View, Content: View, Footer: View>: View {
 
     /// Example usage with no header:
     /// ```
-    /// PearGroupBox(
+    /// CleanerGroupBox(
     ///     content: { Text("Content View") },
     ///     footer: { Text("Footer View") }
     /// )
@@ -57,7 +57,7 @@ struct PearGroupBox<Header: View, Content: View, Footer: View>: View {
 
     /// Example usage with no footer:
     /// ```
-    /// PearGroupBox(
+    /// CleanerGroupBox(
     ///     header: { Text("Header View") },
     ///     content: { Text("Content View") }
     /// )
@@ -78,7 +78,7 @@ struct PearGroupBox<Header: View, Content: View, Footer: View>: View {
 
     /// Example usage with content only:
     /// ```
-    /// PearGroupBox {
+    /// CleanerGroupBox {
     ///     Text("Content View Only")
     /// }
     /// ```
@@ -97,7 +97,7 @@ struct PearGroupBox<Header: View, Content: View, Footer: View>: View {
 
     /// Example usage with a title and content only:
     /// ```
-    /// PearGroupBox("Header Title") {
+    /// CleanerGroupBox("Header Title") {
     ///     Text("Content View")
     /// }
     /// ```

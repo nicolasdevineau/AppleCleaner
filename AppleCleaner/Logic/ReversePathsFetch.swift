@@ -26,9 +26,9 @@ class ReversePathsSearcher {
     /// before/after each location, which went wrong whenever a batch was flushed.)
     private var foundCount = 0
 
-    // Cached formatted data to avoid repeated .pearFormat() calls
+    // Cached formatted data to avoid repeated .matchFormat() calls
     private lazy var formattedExclusionList: [String] = {
-        fsm.fileFolderPathsZ.map { $0.pearFormat() }
+        fsm.fileFolderPathsZ.map { $0.matchFormat() }
     }()
 
     private struct CachedAppIdentifiers {
@@ -49,10 +49,10 @@ class ReversePathsSearcher {
     private lazy var cachedAppIdentifiers: [CachedAppIdentifiers] = {
         installedApps.map { app in
             CachedAppIdentifiers(
-                formattedBundleId: app.bundleIdentifier.pearFormat(),
-                formattedAppName: app.appName.pearFormat(),
+                formattedBundleId: app.bundleIdentifier.matchFormat(),
+                formattedAppName: app.appName.matchFormat(),
                 formattedEntitlements: app.entitlements?.compactMap { entitlement in
-                    let formatted = entitlement.pearFormat()
+                    let formatted = entitlement.matchFormat()
                     return formatted.isEmpty ? nil : formatted
                 } ?? []
             )
@@ -171,13 +171,13 @@ class ReversePathsSearcher {
     }
 
     private func processItemStreaming(_ scannedItemName: String, scannedItemURL: URL, batch: inout [(url: URL, size: Int64, icon: NSImage?, activity: ActivityInfo)], batchSize: Int) async {
-        let normalizedItemPath = scannedItemURL.standardizedFileURL.path.pearFormat()
+        let normalizedItemPath = scannedItemURL.standardizedFileURL.path.matchFormat()
 
         if formattedExclusionList.contains(normalizedItemPath) || normalizedItemPath.contains("dsstore") || normalizedItemPath.contains("daemonnameoridentifierhere") || formattedExclusionList.first(where: { normalizedItemPath.contains($0) }) != nil {
             return
         }
 
-        let normalizedItemName = scannedItemName.pearFormat()
+        let normalizedItemName = scannedItemName.matchFormat()
         guard !isUUIDFormatted(normalizedItemName),
               !skipList(for: scannedItemURL).contains(where: { normalizedItemName.contains($0) }),
               isSupportedFileType(at: scannedItemURL.path),
@@ -261,13 +261,13 @@ class ReversePathsSearcher {
     }
 
     private func processItem(_ scannedItemName: String, scannedItemURL: URL) {
-        let normalizedItemPath = scannedItemURL.standardizedFileURL.path.pearFormat()
+        let normalizedItemPath = scannedItemURL.standardizedFileURL.path.matchFormat()
 
         if formattedExclusionList.contains(normalizedItemPath) || normalizedItemPath.contains("dsstore") || normalizedItemPath.contains("daemonnameoridentifierhere") || formattedExclusionList.first(where: { normalizedItemPath.contains($0) }) != nil {
             return
         }
 
-        let normalizedItemName = scannedItemName.pearFormat()
+        let normalizedItemName = scannedItemName.matchFormat()
         guard !isUUIDFormatted(normalizedItemName),
               !skipList(for: scannedItemURL).contains(where: { normalizedItemName.contains($0) }),
               isSupportedFileType(at: scannedItemURL.path),
@@ -282,7 +282,7 @@ class ReversePathsSearcher {
     }
 
     private func isRelatedToInstalledApp(scannedItemURL: URL) -> Bool {
-        let normalizedItemPath = scannedItemURL.path.pearFormat()
+        let normalizedItemPath = scannedItemURL.path.matchFormat()
 
         for (_, cached) in cachedAppIdentifiers.enumerated() {
             // Only match if bundle ID or app name is at least 5 characters (avoids false positives from short words like "test", "alin", etc.)
@@ -302,7 +302,7 @@ class ReversePathsSearcher {
 
             // Check if the path contains /Containers or /Group Containers
             if scannedItemURL.path.contains("/Containers/") {
-                let containerName = scannedItemURL.containerNameByUUID().pearFormat()
+                let containerName = scannedItemURL.containerNameByUUID().matchFormat()
                 if !cached.formattedBundleId.isEmpty && cached.formattedBundleId.count >= 5 && containerName.contains(cached.formattedBundleId) {
                     return true
                 }
@@ -326,7 +326,7 @@ class ReversePathsSearcher {
 
             // Include force
             if let includeForce = condition.includeForce,
-               includeForce.contains(where: { normalizedItemPath.contains($0.path.pearFormat()) }) {
+               includeForce.contains(where: { normalizedItemPath.contains($0.path.matchFormat()) }) {
                 return true
             }
         }

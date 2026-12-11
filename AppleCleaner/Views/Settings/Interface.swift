@@ -35,7 +35,7 @@ struct InterfaceSettingsTab: View {
         VStack(spacing: 20) {
 
             // === Appearance =================================================================================================
-            PearGroupBox(header: { Text("Appearance").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) },
+            CleanerGroupBox(header: { Text("Appearance").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) },
                          content: {
                 VStack {
 
@@ -244,7 +244,7 @@ struct InterfaceSettingsTab: View {
                 }
             })
 
-            PearGroupBox(header: { Text("Theme").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) }, content: {
+            CleanerGroupBox(header: { Text("Theme").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) }, content: {
                 ThemeCustomizationView()
             })
         }

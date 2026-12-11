@@ -429,7 +429,7 @@ struct FilesView: View {
             } else if !isFirstPathApp, isSecondPathApp {
                 return false
             } else {
-                //                return firstURL.lastPathComponent.pearFormat() < secondURL.lastPathComponent.pearFormat()
+                //                return firstURL.lastPathComponent.matchFormat() < secondURL.lastPathComponent.matchFormat()
                 return showLocalized(url: firstURL).localizedCaseInsensitiveCompare(
                     showLocalized(url: secondURL)) == .orderedAscending
             }

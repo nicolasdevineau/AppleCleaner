@@ -36,7 +36,7 @@ struct AdoptableCask: Identifiable {
             self.isVersionCompatible = true
         } else {
             // Non auto-updating apps need version match
-            self.isVersionCompatible = appInfo.appVersion.pearFormat() == self.version.pearFormat()
+            self.isVersionCompatible = appInfo.appVersion.matchFormat() == self.version.matchFormat()
         }
     }
 }
@@ -48,8 +48,8 @@ struct AdoptableCask: Identifiable {
 func findMatchingCasks(for appInfo: AppInfo, from casks: [HomebrewSearchResult]) -> [AdoptableCask] {
     var matches: [(cask: HomebrewSearchResult, score: Int)] = []
 
-    let appNameNormalized = appInfo.appName.pearFormat()
-    let bundleIdNormalized = appInfo.bundleIdentifier.pearFormat()
+    let appNameNormalized = appInfo.appName.matchFormat()
+    let bundleIdNormalized = appInfo.bundleIdentifier.matchFormat()
 
     for cask in casks {
         var score = 0
@@ -62,7 +62,7 @@ func findMatchingCasks(for appInfo: AppInfo, from casks: [HomebrewSearchResult])
         // Priority 1: Check artifacts array (e.g., ["1Password.app"])
         if let artifacts = cask.artifacts {
             for artifact in artifacts {
-                let artifactNormalized = artifact.pearFormat()
+                let artifactNormalized = artifact.matchFormat()
 
                 // Exact match with .app extension
                 if artifactNormalized == appNameNormalized + "app" {
@@ -86,7 +86,7 @@ func findMatchingCasks(for appInfo: AppInfo, from casks: [HomebrewSearchResult])
         // Priority 2: Check caskName array (e.g., ["1Password", "One Password"])
         if let caskNames = cask.caskName {
             for name in caskNames {
-                let nameNormalized = name.pearFormat()
+                let nameNormalized = name.matchFormat()
 
                 // Exact match
                 if nameNormalized == appNameNormalized {
@@ -109,7 +109,7 @@ func findMatchingCasks(for appInfo: AppInfo, from casks: [HomebrewSearchResult])
 
         // Priority 3: Check displayName (human-readable name)
         if let displayName = cask.displayName {
-            let displayNameNormalized = displayName.pearFormat()
+            let displayNameNormalized = displayName.matchFormat()
 
             // Exact match
             if displayNameNormalized == appNameNormalized {
@@ -129,7 +129,7 @@ func findMatchingCasks(for appInfo: AppInfo, from casks: [HomebrewSearchResult])
         }
 
         // Priority 4: Check token (cask identifier, e.g., "1password")
-        let tokenNormalized = cask.name.pearFormat()
+        let tokenNormalized = cask.name.matchFormat()
 
         // Exact match
         if tokenNormalized == appNameNormalized {
@@ -151,7 +151,7 @@ func findMatchingCasks(for appInfo: AppInfo, from casks: [HomebrewSearchResult])
         // Some casks include bundle ID in description or we can infer from paths
         if !bundleIdNormalized.isEmpty {
             if let description = cask.description {
-                let descNormalized = description.pearFormat()
+                let descNormalized = description.matchFormat()
                 if descNormalized.contains(bundleIdNormalized) {
                     score += 25
                 }
@@ -179,10 +179,10 @@ func findMatchingCasks(for appInfo: AppInfo, from casks: [HomebrewSearchResult])
 /// Validates if a manually entered cask token exists in the cask database
 /// Returns AdoptableCask if found, nil otherwise
 func validateManualCaskEntry(_ token: String, for appInfo: AppInfo, from casks: [HomebrewSearchResult]) -> AdoptableCask? {
-    let tokenNormalized = token.pearFormat()
+    let tokenNormalized = token.matchFormat()
 
     // Find exact token match
-    guard let cask = casks.first(where: { $0.name.pearFormat() == tokenNormalized }) else {
+    guard let cask = casks.first(where: { $0.name.matchFormat() == tokenNormalized }) else {
         return nil
     }
 

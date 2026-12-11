@@ -41,7 +41,7 @@ struct AboutSettingsTab: View {
 
             VStack(spacing: 20) {
                 // GitHub
-                PearGroupBox(header: { Text("Support").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title) }, content: {
+                CleanerGroupBox(header: { Text("Support").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title) }, content: {
                     HStack{
                         Image(systemName: "ant")
                             .resizable()
@@ -73,7 +73,7 @@ struct AboutSettingsTab: View {
                 })
 
                 // Translators
-                PearGroupBox(header: { Text("Translation").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title) }, content: {
+                CleanerGroupBox(header: { Text("Translation").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title) }, content: {
                     HStack{
                         Image(systemName: "globe")
                             .resizable()

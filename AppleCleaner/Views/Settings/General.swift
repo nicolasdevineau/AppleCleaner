@@ -40,7 +40,7 @@ struct GeneralSettingsTab: View {
         VStack(spacing: 20) {
 
             // === Functionality ================================================================================================
-            PearGroupBox(
+            CleanerGroupBox(
                 header: { Text("Functionality").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) },
                 content: {
                     VStack {
@@ -215,7 +215,7 @@ struct GeneralSettingsTab: View {
             )
 
             // === Search Sensitivity =====================================================================================================
-            PearGroupBox(
+            CleanerGroupBox(
                 header: {
                     HStack(spacing: 0) {
                         Text("Search Sensitivity").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2)
@@ -291,7 +291,7 @@ struct GeneralSettingsTab: View {
                 })
 
             // === Orphaned Files =====================================================================================================
-            PearGroupBox(
+            CleanerGroupBox(
                 header: { Text("Orphaned Files").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) },
                 content: {
                     HStack(spacing: 0) {
@@ -322,7 +322,7 @@ struct GeneralSettingsTab: View {
                 })
 
             // === Sentinel =====================================================================================================
-            PearGroupBox(
+            CleanerGroupBox(
                 header: { Text("Sentinel Monitor").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) },
                 content: {
                     HStack(spacing: 0) {
@@ -354,7 +354,7 @@ struct GeneralSettingsTab: View {
                 })
 
             // === Finder Extension =============================================================================================
-            PearGroupBox(
+            CleanerGroupBox(
                 header: { Text("Finder Extension").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) },
                 content: {
                     VStack {
@@ -442,7 +442,7 @@ struct GeneralSettingsTab: View {
                 })
 
             // === CLI ==========================================================================================================
-            PearGroupBox(
+            CleanerGroupBox(
                 header: { Text("Command Line").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) },
                 content: {
                     VStack {

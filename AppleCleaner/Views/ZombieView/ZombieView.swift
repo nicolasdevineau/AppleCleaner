@@ -573,7 +573,7 @@ struct ZombieView: View {
         let sortedFilteredFiles = filteredFiles.sorted { (left, right) -> Bool in
             switch selectedSort {
             case .name:
-                return left.key.lastPathComponent.pearFormat() < right.key.lastPathComponent.pearFormat()
+                return left.key.lastPathComponent.matchFormat() < right.key.lastPathComponent.matchFormat()
             case .size:
                 return left.value > right.value
             case .path:

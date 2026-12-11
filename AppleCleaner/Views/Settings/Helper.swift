@@ -19,7 +19,7 @@ struct HelperSettingsTab: View {
         VStack(spacing: 20) {
 
             // === Frequency ============================================================================================
-            PearGroupBox(
+            CleanerGroupBox(
                 header: {
                     HStack {
                         Text("Management").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2)
@@ -84,7 +84,7 @@ struct HelperSettingsTab: View {
                 })
 
 
-            PearGroupBox(header: {
+            CleanerGroupBox(header: {
                 Text("Information").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2)
             }, content: {
                 let message: LocalizedStringKey = """
@@ -99,7 +99,7 @@ struct HelperSettingsTab: View {
 
             })
 
-            PearGroupBox(header: {
+            CleanerGroupBox(header: {
                 Text("Helper Playground").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2)
             }, content: {
                 VStack {

@@ -697,7 +697,7 @@ func formattedMDDate(from date: Date) -> String {
 
 // --- Extend String to remove periods, spaces and lowercase the string
 extension String {
-    func pearFormat() -> String {
+    func matchFormat() -> String {
         // Optimized version: directly build result string without intermediate array
         var result = ""
         result.reserveCapacity(self.count) // Pre-allocate to avoid reallocation

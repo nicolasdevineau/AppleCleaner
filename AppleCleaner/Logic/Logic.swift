@@ -601,7 +601,7 @@ func handleLaunchMode() {
     // This handles cases like SUDO_ASKPASS where the app is launched without a terminal
     // Every subcommand declared in the CLI (before, only some were listed here, so e.g.
     // `applecleaner helper` opened the app window when TERM was unset or "dumb").
-    let cliCommands = Set(PearCLI.configuration.subcommands.compactMap { $0.configuration.commandName } + ["help", "search"])
+    let cliCommands = Set(AppleCleanerCLI.configuration.subcommands.compactMap { $0.configuration.commandName } + ["help", "search"])
     let hasCLICommand = arguments.dropFirst().contains { arg in
         cliCommands.contains(arg) || arg.hasPrefix("--")
     }
@@ -609,16 +609,16 @@ func handleLaunchMode() {
     if isRunningInTerminal || hasCLICommand {
         let locations = Locations()
         let fsm = FolderSettingsManager()
-        PearCLI.setupDependencies(locations: locations, fsm: fsm)
+        AppleCleanerCLI.setupDependencies(locations: locations, fsm: fsm)
         do {
             // Drop the program name as to not interfere with argument parsing
             let args = Array(arguments.dropFirst())
-            var command = try PearCLI.parseAsRoot(args)
+            var command = try AppleCleanerCLI.parseAsRoot(args)
 
             // Run the command if no errors in parsing were caught
             try command.run()
         } catch {
-            PearCLI.exit(withError: error)  // Cli exit
+            AppleCleanerCLI.exit(withError: error)  // Cli exit
         }
     }
 

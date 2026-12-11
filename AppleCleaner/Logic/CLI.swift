@@ -6,7 +6,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 // Main command structure
-struct PearCLI: ParsableCommand {
+struct AppleCleanerCLI: ParsableCommand {
     static var configuration = CommandConfiguration(
         commandName: "applecleaner",
         abstract: "Command-line interface for the AppleCleaner app",
@@ -45,7 +45,7 @@ struct PearCLI: ParsableCommand {
     static func loadInstalledApps() -> [AppInfo] {
         final class Loaded { var apps: [AppInfo]? }
         let result = Loaded()
-        let folderPaths = PearCLI.fsm.folderPaths
+        let folderPaths = AppleCleanerCLI.fsm.folderPaths
 
         DispatchQueue.global(qos: .userInitiated).async {
             let apps = getSortedApps(paths: folderPaths, useStreaming: false)
@@ -62,13 +62,13 @@ struct PearCLI: ParsableCommand {
     static func findOrphanedFiles() -> [URL] {
         let installedApps = loadInstalledApps()
         guard !installedApps.isEmpty else {
-            printOS("Error: no installed application found in \(PearCLI.fsm.folderPaths.joined(separator: ", ")).")
+            printOS("Error: no installed application found in \(AppleCleanerCLI.fsm.folderPaths.joined(separator: ", ")).")
             printOS("The orphaned files search needs the list of installed apps, nothing was searched.\n")
             Foundation.exit(1)
         }
         return ReversePathsSearcher(
-            locations: PearCLI.locations,
-            fsm: PearCLI.fsm,
+            locations: AppleCleanerCLI.locations,
+            fsm: AppleCleanerCLI.fsm,
             sortedApps: installedApps
         )
             .reversePathsSearchCLI()
@@ -105,7 +105,7 @@ struct PearCLI: ParsableCommand {
             }
 
             // Use the AppPathFinder to find paths synchronously
-            let appPathFinder = AppPathFinder(appInfo: appInfo, locations: PearCLI.locations)
+            let appPathFinder = AppPathFinder(appInfo: appInfo, locations: AppleCleanerCLI.locations)
 
             // Call findPaths to get the Set of URLs
             let foundPaths = appPathFinder.findPathsCLI()
@@ -128,7 +128,7 @@ struct PearCLI: ParsableCommand {
 
         func run() throws {
             // Find orphaned files (the installed apps are loaded first, see findOrphanedFiles)
-            let foundPaths = PearCLI.findOrphanedFiles()
+            let foundPaths = AppleCleanerCLI.findOrphanedFiles()
 
             // Print each path in the array to the console
             for path in foundPaths {
@@ -197,7 +197,7 @@ struct PearCLI: ParsableCommand {
             }
 
             // Use the AppPathFinder to find paths synchronously
-            let appPathFinder = AppPathFinder(appInfo: appInfo, locations: PearCLI.locations)
+            let appPathFinder = AppPathFinder(appInfo: appInfo, locations: AppleCleanerCLI.locations)
 
             // Call findPaths to get the Set of URLs
             let foundPaths = appPathFinder.findPathsCLI()
@@ -250,7 +250,7 @@ struct PearCLI: ParsableCommand {
         func run() throws {
 
             // Find orphaned files (the installed apps are loaded first, see findOrphanedFiles)
-            let foundPaths = PearCLI.findOrphanedFiles()
+            let foundPaths = AppleCleanerCLI.findOrphanedFiles()
 
             if foundPaths.isEmpty {
                 printOS("No orphaned files found.\n")

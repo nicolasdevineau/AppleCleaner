@@ -27,7 +27,7 @@ struct FolderSettingsTab: View {
         VStack(spacing: 20) {
 
             // === Application Folders============================================================================================
-            PearGroupBox(header: {
+            CleanerGroupBox(header: {
                 HStack(alignment: .center, spacing: 0) {
                     Text("Search these folders for applications").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2)
                         .padding(.leading, 5)
@@ -139,7 +139,7 @@ struct FolderSettingsTab: View {
 
             // === Orphaned Folders============================================================================================
 
-            PearGroupBox(header: {
+            CleanerGroupBox(header: {
                 HStack(spacing: 0) {
                     Text("Exclude these files and folders").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2)
                         .padding(.leading, 5)

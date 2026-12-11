@@ -56,7 +56,7 @@ class AppPathFinder {
 
     // Exclusion list for app file search (computed property to always get current list)
     private var formattedAppExclusionList: [String] {
-        return FolderSettingsManager.shared.fileFolderPathsApps.map { $0.pearFormat() }
+        return FolderSettingsManager.shared.fileFolderPathsApps.map { $0.matchFormat() }
     }
 
     // Computed property to get the effective sensitivity level
@@ -74,12 +74,12 @@ class AppPathFinder {
         self.completion = completion
 
         // Initialize cachedIdentifiers eagerly and thread-safely
-        let formattedBundleId = appInfo.bundleIdentifier.pearFormat()
+        let formattedBundleId = appInfo.bundleIdentifier.matchFormat()
         let bundleComponents = appInfo.bundleIdentifier
             .components(separatedBy: ".")
             .compactMap { $0 != "-" ? $0.lowercased() : nil }
         let bundleLastTwoComponents = bundleComponents.suffix(2).joined()
-        let formattedAppName = appInfo.appName.pearFormat()
+        let formattedAppName = appInfo.appName.matchFormat()
         let appNameLettersOnly = formattedAppName.filter { $0.isLetter }
         let pathComponentName = appInfo.path.lastPathComponent.replacingOccurrences(of: ".app", with: "")
         let useBundleIdentifier = AppPathFinder.isValidBundleIdentifier(appInfo.bundleIdentifier)
@@ -88,19 +88,19 @@ class AppPathFinder {
         let formattedCompanyName: String?
         let rawComponents = appInfo.bundleIdentifier.components(separatedBy: ".")
         if rawComponents.count == 3 {
-            formattedCompanyName = rawComponents[1].pearFormat()
+            formattedCompanyName = rawComponents[1].matchFormat()
         } else {
             formattedCompanyName = nil
         }
 
         // Pre-format entitlements once to avoid repeated formatting in the hot path
         let formattedEntitlements: [String] = appInfo.entitlements?.compactMap { entitlement in
-            let formatted = entitlement.pearFormat()
+            let formatted = entitlement.matchFormat()
             return formatted.isEmpty ? nil : formatted
         } ?? []
 
         // Pre-format team identifier once
-        let formattedTeamIdentifier = appInfo.teamIdentifier?.pearFormat()
+        let formattedTeamIdentifier = appInfo.teamIdentifier?.matchFormat()
 
         // Create base bundle ID by stripping common suffixes (for matching launch daemons/agents)
         // e.g., "com.objective-see.blockblock.helper" -> "com.objective-see.blockblock"
@@ -111,7 +111,7 @@ class AppPathFinder {
             if commonSuffixes.contains(lastComponent) {
                 // Remove last component and format
                 let baseBundleId = rawComponents.dropLast().joined(separator: ".")
-                formattedBaseBundleId = baseBundleId.pearFormat()
+                formattedBaseBundleId = baseBundleId.matchFormat()
             } else {
                 formattedBaseBundleId = nil
             }
@@ -123,7 +123,7 @@ class AppPathFinder {
         // "Bartender 6" → "bartender6" (regular) + "bartender" (stripped)
         let appNameStripped = appInfo.appName.strippingTrailingDigits()
         let formattedAppNameStripped: String? = {
-            let stripped = appNameStripped.pearFormat()
+            let stripped = appNameStripped.matchFormat()
             // Only use if different from regular formatted name and not empty
             return (stripped != formattedAppName && !stripped.isEmpty) ? stripped : nil
         }()
@@ -197,10 +197,10 @@ class AppPathFinder {
                 let normalizedItemName: String
                 if scannedItemURL.hasDirectoryPath || scannedItemURL.pathExtension.isEmpty {
                     // It's a directory or has no extension - don't remove anything
-                    normalizedItemName = scannedItem.pearFormat()
+                    normalizedItemName = scannedItem.matchFormat()
                 } else {
                     // It's a file with an extension - remove the extension
-                    normalizedItemName = (scannedItem as NSString).deletingPathExtension.pearFormat()
+                    normalizedItemName = (scannedItem as NSString).deletingPathExtension.matchFormat()
                 }
                 var isDirectory: ObjCBool = false
                 if FileManager.default.fileExists(atPath: scannedItemURL.path, isDirectory: &isDirectory) {
@@ -325,7 +325,7 @@ class AppPathFinder {
 
         // Special handling for Steam games: also check Desktop for shortcuts
         if scannedItemURL.path.contains("/Desktop/") && scannedItemURL.pathExtension == "app" {
-            let desktopAppName = scannedItemURL.deletingPathExtension().lastPathComponent.pearFormat()
+            let desktopAppName = scannedItemURL.deletingPathExtension().lastPathComponent.matchFormat()
             if desktopAppName == cached.formattedAppName || desktopAppName == cached.appNameLettersOnly {
                 return true
             }
@@ -333,7 +333,7 @@ class AppPathFinder {
 
         // Special handling for Steam game main folder
         if self.appInfo.steam && scannedItemURL.path.contains("/Library/Application Support/Steam/steamapps/common/") {
-            let folderName = scannedItemURL.lastPathComponent.pearFormat()
+            let folderName = scannedItemURL.lastPathComponent.matchFormat()
             // Check if this folder matches the game name
             if folderName == cached.formattedAppName || folderName == cached.appNameLettersOnly {
                 return true
@@ -594,10 +594,10 @@ class AppPathFinder {
 
             // Post-filter: Only for Strict level
             if self.effectiveSensitivityLevel == .strict {
-                let nameFormatted = appName.pearFormat()
-                let bundleFormatted = bundleID.pearFormat()
+                let nameFormatted = appName.matchFormat()
+                let bundleFormatted = bundleID.matchFormat()
                 results = results.filter { url in
-                    let pathFormatted = url.lastPathComponent.pearFormat()
+                    let pathFormatted = url.lastPathComponent.matchFormat()
                     return pathFormatted == nameFormatted || pathFormatted == bundleFormatted
                 }
             }
@@ -662,7 +662,7 @@ class AppPathFinder {
 
             // Apply app exclusion filter to ALL discovered files (from all code paths)
             tempCollection.removeAll { fileURL in
-                let normalizedPath = fileURL.standardizedFileURL.path.pearFormat()
+                let normalizedPath = fileURL.standardizedFileURL.path.matchFormat()
                 return self.formattedAppExclusionList.contains(normalizedPath) ||
                 self.formattedAppExclusionList.contains(where: { normalizedPath.contains($0) })
             }
@@ -710,7 +710,7 @@ class AppPathFinder {
 
         // Apply app exclusion filter to ALL discovered files (from all code paths)
         tempCollection.removeAll { fileURL in
-            let normalizedPath = fileURL.standardizedFileURL.path.pearFormat()
+            let normalizedPath = fileURL.standardizedFileURL.path.matchFormat()
             return formattedAppExclusionList.contains(normalizedPath) ||
                    formattedAppExclusionList.contains(where: { normalizedPath.contains($0) })
         }
@@ -734,7 +734,7 @@ class AppPathFinder {
     // Handle outlier paths based on conditions
     private func handleOutliers(include: Bool = true) -> [URL] {
         var outliers: [URL] = []
-        let bundleIdentifier = self.appInfo.bundleIdentifier.pearFormat()
+        let bundleIdentifier = self.appInfo.bundleIdentifier.matchFormat()
         let matchingConditions = conditions.filter { condition in
             bundleIdentifier.contains(condition.bundle_id)
         }
