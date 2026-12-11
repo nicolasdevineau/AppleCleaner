@@ -707,7 +707,7 @@ struct VolumeItemView: View {
                         Spacer()
 
                         let percentUsed = Double(volume.usedSpace) / Double(volume.totalSpace) * 100
-                        Text(String(format: "%.0f%% full", percentUsed))
+                        Text(String(format: NSLocalizedString("%.0f%% full", comment: "Disk usage percentage on the volume card"), percentUsed))
                             .font(.caption)
                             .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
                             .offset(y: -5)
