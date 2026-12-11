@@ -54,6 +54,7 @@
 		C7DD49EE2BAB7F6000CCBA16 /* ReversePathsFetch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7DD49ED2BAB7F6000CCBA16 /* ReversePathsFetch.swift */; };
 		D0C0FF132F00000500ABCDEF /* OrphanMatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0FF122F00000400ABCDEF /* OrphanMatching.swift */; };
 		D0C0FF152F00000700ABCDEF /* FormerNameMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0FF142F00000600ABCDEF /* FormerNameMigration.swift */; };
+		D0C0FF172F00000900ABCDEF /* OrphanedServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0FF162F00000800ABCDEF /* OrphanedServices.swift */; };
 		C7F539382AF60865007DF1B2 /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7F539372AF60865007DF1B2 /* Utilities.swift */; };
 		C7F8436B2CBF066F00E3E30A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C7F8436A2CBF066F00E3E30A /* Localizable.xcstrings */; };
 		C7FBD9DF2DAD66D500151934 /* AlinFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = C7C90DDD2DA8221B0056769A /* AlinFoundation */; };
@@ -182,6 +183,7 @@
 		C7DD49ED2BAB7F6000CCBA16 /* ReversePathsFetch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReversePathsFetch.swift; sourceTree = "<group>"; };
 		D0C0FF122F00000400ABCDEF /* OrphanMatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrphanMatching.swift; sourceTree = "<group>"; };
 		D0C0FF142F00000600ABCDEF /* FormerNameMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormerNameMigration.swift; sourceTree = "<group>"; };
+		D0C0FF162F00000800ABCDEF /* OrphanedServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrphanedServices.swift; sourceTree = "<group>"; };
 		C7F539372AF60865007DF1B2 /* Utilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utilities.swift; sourceTree = "<group>"; };
 		C7F8436A2CBF066F00E3E30A /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -335,6 +337,7 @@
 				C7DD49ED2BAB7F6000CCBA16 /* ReversePathsFetch.swift */,
 				D0C0FF122F00000400ABCDEF /* OrphanMatching.swift */,
 				D0C0FF142F00000600ABCDEF /* FormerNameMigration.swift */,
+				D0C0FF162F00000800ABCDEF /* OrphanedServices.swift */,
 				C75AED0F2EC259C800824CCD /* UndoHistoryManager.swift */,
 				C72FDCB82D6D088A00DE7D56 /* UndoManager.swift */,
 				C7F539372AF60865007DF1B2 /* Utilities.swift */,
@@ -705,6 +708,7 @@
 				C7DD49EE2BAB7F6000CCBA16 /* ReversePathsFetch.swift in Sources */,
 				D0C0FF132F00000500ABCDEF /* OrphanMatching.swift in Sources */,
 				D0C0FF152F00000700ABCDEF /* FormerNameMigration.swift in Sources */,
+				D0C0FF172F00000900ABCDEF /* OrphanedServices.swift in Sources */,
 				C72D03B52E4D3FB900ADC1B4 /* MainWindow.swift in Sources */,
 				C77020292EA94D0A00240D58 /* FuzzySearch.swift in Sources */,
 				C7BB99292E8AF1CB007BBB81 /* PluginsView.swift in Sources */,

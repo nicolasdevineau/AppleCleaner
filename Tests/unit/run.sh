@@ -3,12 +3,12 @@
 # They exercise the sources of the app and of the root helper directly, in scratch folders,
 # without privileges.
 #
-# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans|migration|sentinel-swift6|branding]...   (default: all)
+# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans|services|migration|sentinel-swift6|branding]...   (default: all)
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans migration sentinel-swift6 branding
+[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans services migration sentinel-swift6 branding
 failed=0
 
 build_and_run() {
@@ -52,6 +52,12 @@ for suite in "$@"; do
                 "$ROOT/PwareCleaner/Logic/OrphanMatching.swift" \
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/OrphanMatchingTests/main.swift"
+            ;;
+        services)
+            build_and_run OrphanedServicesTests \
+                "$ROOT/PwareCleaner/Logic/OrphanedServices.swift" \
+                "$ROOT/Tests/unit/Support/TestSupport.swift" \
+                "$ROOT/Tests/unit/OrphanedServicesTests/main.swift"
             ;;
         migration)
             build_and_run FormerNameMigrationTests \
