@@ -28,13 +28,14 @@ folders of the temporary directory.
 
 ```sh
 Tests/unit/run.sh            # every suite
-Tests/unit/run.sh helper     # one suite: lipo or helper
+Tests/unit/run.sh helper     # one suite: lipo, helper or deeplink
 ```
 
 | Suite | What it covers |
 | --- | --- |
 | `lipo` | thinning one universal binary: result, malformed tables, symbolic links |
 | `helper` | the root helper's path policy, its moves to and from the Trash (symbolic links, journal, overwrite) and its bundle thinning |
+| `deeplink` | the `applecleaner://` links sent to the app keep paths that contain `&`, `#`, `?`, spaces or accents |
 
 
 ## Automatic runs (`.github/workflows/checks.yml`)
