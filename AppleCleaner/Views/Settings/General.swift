@@ -25,6 +25,7 @@ struct GeneralSettingsTab: View {
     @AppStorage("settings.general.searchSensitivity") private var sensitivityLevel: SearchSensitivityLevel = .strict
     @AppStorage("settings.general.deepLevelAlertShown") private var deepLevelAlertShown: Bool = false
     @AppStorage("settings.general.searchTextContent") private var searchTextContent: Bool = false
+    @AppStorage(safeOrphanDaysKey) private var safeOrphanDays: Int = safeOrphanDaysDefault
     @AppStorage("settings.updater.loadOnStartup") private var loadUpdatesOnStartup: Bool = true
     @AppStorage("settings.general.sudoCacheTimeout") private var sudoCacheTimeoutData: Data = {
         let defaultTimeout = SudoCacheTimeout()
@@ -287,6 +288,37 @@ struct GeneralSettingsTab: View {
                         Text(SearchSensitivityLevel.deep.description)
                     }
 
+                })
+
+            // === Orphaned Files =====================================================================================================
+            PearGroupBox(
+                header: { Text("Orphaned Files").foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText).font(.title2) },
+                content: {
+                    HStack(spacing: 0) {
+                        Image(systemName: "checkmark.seal")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 15, height: 15)
+                            .padding(.trailing)
+                            .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
+                        HStack(spacing: 0) {
+                            Text("Safe to delete after")
+                                .font(.callout)
+                                .foregroundStyle(ThemeColors.shared(for: colorScheme).primaryText)
+                            InfoButton(text: String(localized: "An orphaned item is marked safe when neither it nor anything inside it has been read or modified for this long. Personal folders and Group Containers are never marked safe."))
+                        }
+
+                        Spacer()
+
+                        Picker("", selection: $safeOrphanDays) {
+                            ForEach(safeOrphanDayChoices, id: \.self) { days in
+                                Text("\(days) days").tag(days)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .frame(width: 120)
+                    }
+                    .padding(5)
                 })
 
             // === Sentinel =====================================================================================================

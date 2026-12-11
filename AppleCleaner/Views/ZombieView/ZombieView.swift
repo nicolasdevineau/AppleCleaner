@@ -28,6 +28,12 @@ struct ZombieView: View {
     @Environment(\.colorScheme) var colorScheme
     @State private var searchZ: String = ""
     @State private var selectedZombieItemsLocal: Set<URL> = []
+    @AppStorage(safeOrphanDaysKey) private var safeDays: Int = safeOrphanDaysDefault
+
+    // Visible orphans that are safe to delete (see isSafeOrphan)
+    private var safeFiles: [URL] {
+        memoizedFiles.filter { isSafeOrphan($0, info: appState.zombieFile.activity[$0], days: safeDays) }
+    }
     @State private var memoizedFiles: [URL] = []
     @State private var collapsedCategories: Set<FileCategory> = []
     @State private var lastSearchTermUsed: String? = nil
@@ -107,6 +113,20 @@ struct ZombieView: View {
                                 .font(.caption)
                                 .monospacedDigit()
                                 .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
+
+                            let safe = safeFiles
+                            if !appState.showProgress && !safe.isEmpty {
+                                Button {
+                                    selectedZombieItemsLocal = Set(safe)
+                                    updateTotalSizes()
+                                } label: {
+                                    Label("Select safe items (\(safe.count))", systemImage: "checkmark.seal.fill")
+                                        .font(.caption)
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.green)
+                                .help("Select only the orphaned items with no activity for at least \(safeDays) days.")
+                            }
 
                             if appState.showProgress {
                                 Text("Scanning...")
@@ -469,6 +489,7 @@ struct ZombieView: View {
                         // Remove items from the list
                         appState.zombieFile.fileSize = appState.zombieFile.fileSize.filter { !selectedZombieItemsLocal.contains($0.key) }
                         appState.zombieFile.fileIcon = appState.zombieFile.fileIcon.filter { !selectedZombieItemsLocal.contains($0.key) }
+                        appState.zombieFile.activity = appState.zombieFile.activity.filter { !selectedZombieItemsLocal.contains($0.key) }
 
                         // Clear the selection
                         selectedZombieItemsLocal.removeAll()
@@ -600,6 +621,7 @@ struct ZombieView: View {
             // Remove from appState zombie file details
             appState.zombieFile.fileSize.removeValue(forKey: path)
             appState.zombieFile.fileIcon.removeValue(forKey: path)
+            appState.zombieFile.activity.removeValue(forKey: path)
         }
 
         // Clear all selected items
@@ -620,6 +642,7 @@ struct ZombieView: View {
             // Remove from appState zombie file details
             appState.zombieFile.fileSize.removeValue(forKey: path)
             appState.zombieFile.fileIcon.removeValue(forKey: path)
+            appState.zombieFile.activity.removeValue(forKey: path)
         }
         
         // Clear all selected items
@@ -632,6 +655,7 @@ struct ZombieView: View {
             if let fileSize = getFileSize(path: fileURL) {
                 appState.zombieFile.fileSize[fileURL] = fileSize
                 appState.zombieFile.fileIcon[fileURL] = getFileIcon(for: fileURL)
+                appState.zombieFile.activity[fileURL] = sizeAndActivity(for: fileURL).activity
             }
 
             // Add back to memoized files if it matches current search
@@ -741,6 +765,8 @@ struct ZombieFileDetailsItem: View {
                     }
 
                     UserContentWarningBadge(path: path)
+
+                    SafeOrphanBadge(path: path, info: appState.zombieFile.activity[path])
                 }
 
                 path.path.pathWithArrows(separatorColor: ThemeColors.shared(for: colorScheme).primaryText)
@@ -795,6 +821,7 @@ struct ZombieFileDetailsItem: View {
                             memoizedFiles.removeAll { $0 == path }
                             appState.zombieFile.fileSize.removeValue(forKey: path)
                             appState.zombieFile.fileIcon.removeValue(forKey: path)
+                            appState.zombieFile.activity.removeValue(forKey: path)
                             
                             if isSelected {
                                 isSelected = false
@@ -817,6 +844,7 @@ struct ZombieFileDetailsItem: View {
                 // Also remove from selectedZombieItemsLocal if it exists
                 appState.zombieFile.fileSize.removeValue(forKey: path)
                 appState.zombieFile.fileIcon.removeValue(forKey: path)
+                appState.zombieFile.activity.removeValue(forKey: path)
                 // Use @EnvironmentObject to access the parent's selectedZombieItemsLocal
                 if isSelected {
                     isSelected = false

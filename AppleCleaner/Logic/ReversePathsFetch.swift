@@ -17,6 +17,7 @@ class ReversePathsSearcher {
     private var collection: [URL] = []
     private var fileSize: [URL: Int64] = [:]
     private var fileIcon: [URL: NSImage?] = [:]
+    private var fileActivity: [URL: ActivityInfo] = [:]
     private let dispatchGroup = DispatchGroup()
     private let sortedApps: [AppInfo]
     private let streamingMode: Bool
@@ -118,7 +119,7 @@ class ReversePathsSearcher {
     }
 
     private func processLocationsStreaming() async {
-        var batch: [(url: URL, size: Int64, icon: NSImage?)] = []
+        var batch: [(url: URL, size: Int64, icon: NSImage?, activity: ActivityInfo)] = []
         let batchSize = 10
 
         for location in locations.reverse.paths where fileManager.fileExists(atPath: location) {
@@ -145,7 +146,7 @@ class ReversePathsSearcher {
         }
     }
 
-    private func processLocationStreaming(_ location: String, batch: inout [(url: URL, size: Int64, icon: NSImage?)], batchSize: Int) async {
+    private func processLocationStreaming(_ location: String, batch: inout [(url: URL, size: Int64, icon: NSImage?, activity: ActivityInfo)], batchSize: Int) async {
         do {
             let contents = try fileManager.contentsOfDirectory(atPath: location)
             for scannedItemName in contents {
@@ -160,7 +161,7 @@ class ReversePathsSearcher {
         }
     }
 
-    private func processItemStreaming(_ scannedItemName: String, scannedItemURL: URL, batch: inout [(url: URL, size: Int64, icon: NSImage?)], batchSize: Int) async {
+    private func processItemStreaming(_ scannedItemName: String, scannedItemURL: URL, batch: inout [(url: URL, size: Int64, icon: NSImage?, activity: ActivityInfo)], batchSize: Int) async {
         let normalizedItemPath = scannedItemURL.standardizedFileURL.path.pearFormat()
 
         if formattedExclusionList.contains(normalizedItemPath) || normalizedItemPath.contains("dsstore") || normalizedItemPath.contains("daemonnameoridentifierhere") || formattedExclusionList.first(where: { normalizedItemPath.contains($0) }) != nil {
@@ -177,12 +178,12 @@ class ReversePathsSearcher {
             return
         }
 
-        // Calculate file details immediately
-        let size = totalSizeOnDisk(for: scannedItemURL)
+        // Calculate file details immediately (size and last activity in one pass)
+        let (size, activity) = sizeAndActivity(for: scannedItemURL)
         let icon = getIconForFileOrFolderNS(atPath: scannedItemURL)
 
         // Add to batch
-        batch.append((url: scannedItemURL, size: size, icon: icon))
+        batch.append((url: scannedItemURL, size: size, icon: icon, activity: activity))
         foundCount += 1
 
         // Flush batch when it reaches the batch size
@@ -191,7 +192,7 @@ class ReversePathsSearcher {
         }
     }
 
-    private func flushBatch(_ batch: inout [(url: URL, size: Int64, icon: NSImage?)]) async {
+    private func flushBatch(_ batch: inout [(url: URL, size: Int64, icon: NSImage?, activity: ActivityInfo)]) async {
         let batchCopy = batch
         batch.removeAll()
 
@@ -200,6 +201,7 @@ class ReversePathsSearcher {
             for item in batchCopy {
                 updatedZombieFile.fileSize[item.url] = item.size
                 updatedZombieFile.fileIcon[item.url] = item.icon
+                updatedZombieFile.activity[item.url] = item.activity
             }
 
             // Log progress periodically (every 50 files)
@@ -327,8 +329,9 @@ class ReversePathsSearcher {
 
     private func calculateFileDetails() {
         collection.forEach { path in
-            let size = totalSizeOnDisk(for: path)
+            let (size, activity) = sizeAndActivity(for: path)
             fileSize[path] = size
+            fileActivity[path] = activity
             fileIcon[path] = getIconForFileOrFolderNS(atPath: path)
         }
     }
@@ -338,6 +341,7 @@ class ReversePathsSearcher {
             var updatedZombieFile = ZombieFile.empty
             updatedZombieFile.fileSize = self.fileSize
             updatedZombieFile.fileIcon = self.fileIcon
+            updatedZombieFile.activity = self.fileActivity
 
             let totalSize = self.fileSize.values.reduce(0, +)
             let sizeString = ByteCountFormatter.string(fromByteCount: totalSize, countStyle: .file)
