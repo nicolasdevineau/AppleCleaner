@@ -5112,6 +5112,124 @@
         }
       }
     },
+    "A link opened outside AppleCleaner is asking to change its settings:\n\n%@\n\nContinue only if you started this yourself." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein außerhalb von AppleCleaner geöffneter Link möchte die Einstellungen ändern:\n\n%@\n\nFahren Sie nur fort, wenn Sie dies selbst ausgelöst haben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un enlace abierto fuera de AppleCleaner solicita cambiar sus ajustes:\n\n%@\n\nContinúe solo si lo ha iniciado usted."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un lien ouvert en dehors d'AppleCleaner demande à modifier ses réglages :\n\n%@\n\nContinuez uniquement si vous en êtes à l'origine."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebuah tautan yang dibuka di luar AppleCleaner meminta untuk mengubah pengaturannya:\n\n%@\n\nLanjutkan hanya jika Anda sendiri yang memulainya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un link aperto al di fuori di AppleCleaner chiede di modificarne le impostazioni:\n\n%@\n\nContinua solo se l'hai avviato tu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppleCleaner の外部で開かれたリンクが設定の変更を要求しています:\n\n%@\n\nご自身で実行した場合にのみ続行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppleCleaner 외부에서 열린 링크가 설정 변경을 요청하고 있습니다:\n\n%@\n\n직접 시작한 경우에만 계속하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Łącze otwarte poza AppleCleaner prosi o zmianę ustawień:\n\n%@\n\nKontynuuj tylko wtedy, gdy to ty je uruchomiłeś."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um link aberto fora do AppleCleaner está solicitando alterar seus ajustes:\n\n%@\n\nContinue somente se foi você quem iniciou isso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma ligação aberta fora do AppleCleaner está a pedir para alterar as suas definições:\n\n%@\n\nContinue apenas se foi você que a iniciou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылка, открытая вне AppleCleaner, запрашивает изменение настроек:\n\n%@\n\nПродолжайте, только если вы сами это запустили."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odkaz otvorený mimo AppleCleaner žiada o zmenu nastavení:\n\n%@\n\nPokračujte iba vtedy, ak ste to spustili vy."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povezava, odprta zunaj AppleCleanerja, zahteva spremembo nastavitev:\n\n%@\n\nNadaljujte samo, če ste to sprožili sami."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppleCleaner dışında açılan bir bağlantı ayarları değiştirmek istiyor:\n\n%@\n\nYalnızca bunu siz başlattıysanız devam edin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посилання, відкрите поза AppleCleaner, запитує зміну налаштувань:\n\n%@\n\nПродовжуйте, лише якщо ви самі це запустили."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một liên kết được mở bên ngoài AppleCleaner đang yêu cầu thay đổi cài đặt:\n\n%@\n\nChỉ tiếp tục nếu chính bạn đã thực hiện việc này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 AppleCleaner 之外打开的链接正在请求更改其设置：\n\n%@\n\n仅当这是您自己发起的操作时才继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 AppleCleaner 之外開啟的連結正在要求更改其設定：\n\n%@\n\n僅在這是您自己發起的操作時才繼續。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 AppleCleaner 之外開啟的連結正在要求更改其設定：\n\n%@\n\n僅在這是您自己發起的操作時才繼續。"
+          }
+        }
+      }
+    },
     "A new version of AppleCleaner is available for download." : {
       "localizations" : {
         "de" : {

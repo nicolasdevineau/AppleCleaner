@@ -257,13 +257,15 @@ class DeeplinkManager {
                let pathValue = queryItems.first(where: { $0.name == "path" })?.value {
                 var isDirectory: ObjCBool = false
                 if FileManager.default.fileExists(atPath: pathValue, isDirectory: &isDirectory), isDirectory.boolValue {
-                    switch actionType {
-                    case "add":
-                        fsm.addPath(pathValue)
-                    case "remove":
-                        fsm.removePath(pathValue)
-                    default:
-                        printOS("DLM: Invalid action type for appsPaths: \(actionType)")
+                    confirmSettingsChange("\(action) \(actionType) \(pathValue)") {
+                        switch actionType {
+                        case "add":
+                            fsm.addPath(pathValue)
+                        case "remove":
+                            fsm.removePath(pathValue)
+                        default:
+                            printOS("DLM: Invalid action type for appsPaths: \(actionType)")
+                        }
                     }
                 } else {
                     printOS("DLM: Provided path '\(pathValue)' does not exist or is not a directory.")
@@ -277,13 +279,15 @@ class DeeplinkManager {
             if let actionType = queryItems.first(where: { $0.name == "add" || $0.name == "remove" })?.name,
                let pathValue = queryItems.first(where: { $0.name == "path" })?.value {
 
-                switch actionType {
-                case "add":
-                    fsm.addPathZ(pathValue)
-                case "remove":
-                    fsm.removePathZ(pathValue)
-                default:
-                    printOS("DLM: Invalid action type for orphanedPaths: \(actionType)")
+                confirmSettingsChange("\(action) \(actionType) \(pathValue)") {
+                    switch actionType {
+                    case "add":
+                        fsm.addPathZ(pathValue)
+                    case "remove":
+                        fsm.removePathZ(pathValue)
+                    default:
+                        printOS("DLM: Invalid action type for orphanedPaths: \(actionType)")
+                    }
                 }
             } else {
                 printOS("DLM: Missing 'add' or 'remove' action, or 'path' query item for orphanedPaths.")
@@ -293,13 +297,30 @@ class DeeplinkManager {
             reloadAppsList(appState: appState, fsm: fsm)
             break
         case DeepLinkActions.resetSettings:
-            DispatchQueue.global(qos: .background).async {
-                UserDefaults.standard.dictionaryRepresentation().keys.forEach(UserDefaults.standard.removeObject(forKey:))
+            confirmSettingsChange(action) {
+                DispatchQueue.global(qos: .background).async {
+                    UserDefaults.standard.dictionaryRepresentation().keys.forEach(UserDefaults.standard.removeObject(forKey:))
+                }
             }
             break
         default:
             break
         }
+    }
+
+    /// Asks before a link changes the settings. Any app or web page can open an
+    /// applecleaner:// link, and these actions decide which apps count as installed and which
+    /// files are protected from the orphaned files search.
+    private func confirmSettingsChange(_ request: String, perform: @escaping () -> Void) {
+        showCustomAlert(
+            title: String(localized: "Warning"),
+            message: String(localized: "A link opened outside AppleCleaner is asking to change its settings:\n\n\(request)\n\nContinue only if you started this yourself."),
+            style: .warning,
+            onOk: perform,
+            onCancel: {
+                printOS("DLM: settings change declined: \(request)")
+            }
+        )
     }
 
 }
