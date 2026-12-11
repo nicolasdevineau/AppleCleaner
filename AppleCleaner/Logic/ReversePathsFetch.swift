@@ -59,6 +59,16 @@ class ReversePathsSearcher {
         }
     }()
 
+    /// Publisher and product names taken from the bundle identifiers of installed apps, and
+    /// the names of installed apps too short for the general rule (see OrphanMatching).
+    private lazy var installedPublisherKeys: Set<String> = {
+        installedApps.reduce(into: Set<String>()) { $0.formUnion(OrphanMatching.publisherKeys(bundleIdentifier: $1.bundleIdentifier)) }
+    }()
+
+    private lazy var shortAppNames: [String] = {
+        installedApps.map(\.appName).filter { OrphanMatching.shortAppNameLengths.contains(OrphanMatching.normalized($0).count) }
+    }()
+
     /// App groups and team IDs of installed apps, to keep Group Containers that still belong
     /// to one of them (their names are "group.<id>" or "<TEAMID>.<id>", rarely the bundle ID).
     private lazy var installedGroupInfo: (groups: Set<String>, teams: Set<String>) = {
@@ -302,6 +312,14 @@ class ReversePathsSearcher {
 
     private func isRelatedToInstalledApp(scannedItemURL: URL) -> Bool {
         let normalizedItemPath = scannedItemURL.path.matchFormat()
+
+        let itemName = scannedItemURL.lastPathComponent
+        if OrphanMatching.isNamedAfterPublisher(itemName: itemName, publisherKeys: installedPublisherKeys) {
+            return true
+        }
+        if shortAppNames.contains(where: { OrphanMatching.startsWithShortAppName(itemName: itemName, appName: $0) }) {
+            return true
+        }
 
         for (_, cached) in cachedAppIdentifiers.enumerated() {
             // Only match if bundle ID or app name is at least 5 characters (avoids false positives from short words like "test", "alin", etc.)
