@@ -138,6 +138,10 @@ do {
                                            programIdentifier: nil, isRunning: true, pid: "9", lastExitCode: nil)
     check(OrphanedServices.orphanReason(forJob: running, appExists: { _ in false }) == nil,
           "a running service is never an orphan")
+    let noParent = OrphanedServices.JobInfo(isSubmittedByServiceManagement: true, parentBundleIdentifier: nil,
+                                            programIdentifier: nil, isRunning: false, pid: nil, lastExitCode: "0")
+    check(OrphanedServices.orphanReason(forJob: noParent, appExists: { _ in false }) == nil,
+          "a submitted job without a parent app (a network extension, for instance) is not judged")
 }
 do {
     let missing = "Bad request.\nCould not find service \"com.example.OtherGone.Helper\" in domain for system"
