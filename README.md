@@ -72,7 +72,7 @@ These screenshots come from the original app, Pearcleaner. PwareCleaner keeps th
 3. Enable the privileged helper and Sentinel from the app's Settings, then allow PwareCleaner in System Settings > General > Login Items & Extensions.
 
 ## Issues
-Please report problems with this fork [here](https://github.com/nicolasdevineau/AppleCleaner/issues). This is a personal project maintained on a best-effort basis.
+Please report problems with this fork [here](https://github.com/nicolasdevineau/PwareCleaner/issues). This is a personal project maintained on a best-effort basis.
 
 ## Translations
 Translations come from the original project's contributors. See the original discussion: https://github.com/alienator88/Pearcleaner/discussions/137

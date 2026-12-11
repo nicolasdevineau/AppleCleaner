@@ -345,7 +345,7 @@ struct AppCommands: Commands {
             // GitHub Menu
             Button
             {
-                NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/AppleCleaner")!)
+                NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/PwareCleaner")!)
             } label: {
                 Label("View Repository", systemImage: "paperplane")
             }
@@ -353,7 +353,7 @@ struct AppCommands: Commands {
 
             Button
             {
-                NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/AppleCleaner/releases")!)
+                NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/PwareCleaner/releases")!)
             } label: {
                 Label("View Releases", systemImage: "paperplane")
             }
@@ -361,7 +361,7 @@ struct AppCommands: Commands {
 
             Button
             {
-                NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/AppleCleaner/issues")!)
+                NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/PwareCleaner/issues")!)
             } label: {
                 Label("View Issues", systemImage: "paperplane")
             }
@@ -372,7 +372,7 @@ struct AppCommands: Commands {
 
             Button
             {
-                NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/AppleCleaner/issues/new/choose")!)
+                NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/PwareCleaner/issues/new/choose")!)
             } label: {
                 Label("Submit New Issue", systemImage: "paperplane")
             }

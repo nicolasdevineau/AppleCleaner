@@ -17,7 +17,7 @@ Thanks for helping make PwareCleaner better! Before you submit your issue, pleas
 ### New Issue Checklist
 
 - [ ] I updated PwareCleaner to the latest version and still observe the issue
-- [ ] I searched for [existing GitHub issues](https://github.com/nicolasdevineau/AppleCleaner/issues)
+- [ ] I searched for [existing GitHub issues](https://github.com/nicolasdevineau/PwareCleaner/issues)
 - [ ] OS Version: [e.g. 13.0]
 - [ ] PwareCleaner Version: [e.g. 3.x.x]
 

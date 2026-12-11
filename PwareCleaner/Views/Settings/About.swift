@@ -59,7 +59,7 @@ struct AboutSettingsTab: View {
                         }
                         Spacer()
                         Button {
-                            NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/AppleCleaner/issues/new/choose")!)
+                            NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/PwareCleaner/issues/new/choose")!)
                         } label: {
                             Text("View")
                         }

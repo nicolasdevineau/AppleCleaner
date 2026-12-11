@@ -57,7 +57,7 @@ struct UpdateSettingsTab: View {
 
 
                 Button {
-                    NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/AppleCleaner/releases")!)
+                    NSWorkspace.shared.open(URL(string: "https://github.com/nicolasdevineau/PwareCleaner/releases")!)
                 } label: {
                     Label("Releases", systemImage: "link")
                 }

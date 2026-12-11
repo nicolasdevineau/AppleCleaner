@@ -20,7 +20,7 @@ struct PwareCleanerApp: App {
     //MARK: StateObjects
     @StateObject var locations = Locations()
     @StateObject var fsm = FolderSettingsManager.shared
-    @StateObject private var updater = Updater(owner: "nicolasdevineau", repo: "AppleCleaner")
+    @StateObject private var updater = Updater(owner: "nicolasdevineau", repo: "PwareCleaner")
 
     init() {
         //MARK: Settings and history of the app under its former name, taken over once.

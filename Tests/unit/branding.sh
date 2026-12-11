@@ -4,8 +4,7 @@
 # guidelinesfor3rdparties.html, item 3) forbid "an image of a real apple" and any
 # variation of an Apple trademark. The app was called AppleCleaner before PwareCleaner.
 #
-# Allowed: a line that says "former name" (README history, migration of old settings),
-# and the address of the GitHub repository, which is not renamed by this change.
+# Allowed: a line that says "former name" (README history, migration of old settings).
 #
 # usage: Tests/unit/branding.sh
 set -u
@@ -21,8 +20,6 @@ fi
 
 lines="$(git ls-files -z | xargs -0 grep -I -n -i 'applecleaner' -- 2>/dev/null \
     | grep -v -i 'former name' \
-    | grep -v 'github\.com/nicolasdevineau/AppleCleaner' \
-    | grep -v 'repo: "AppleCleaner"' \
     | grep -v '^Tests/unit/branding\.sh:')"
 if [ -n "$lines" ]; then
     echo "old name still used ($(printf '%s\n' "$lines" | wc -l | tr -d ' ') lines), first ones:"
