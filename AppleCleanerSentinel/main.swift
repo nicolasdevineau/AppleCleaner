@@ -8,44 +8,54 @@
 
 import AppKit
 
-main()
+/// The watcher and everything that starts or stops it stay on the main thread.
+@MainActor
+enum Sentinel {
+    static var fileWatcher: FileWatcher?
 
-var globalFileWatcher: FileWatcher?
-
-func startGlobalFileWatcher() {
-    let home = FileManager.default.homeDirectoryForCurrentUser.path
-    globalFileWatcher = FileWatcher(["\(home)/.Trash"])
-    globalFileWatcher?.queue = DispatchQueue.global()
-    globalFileWatcher?.callback = { event in
-        checkApp(file: event.path)
+    static func startFileWatcher() {
+        // Already watching: a second watcher would report every app twice.
+        guard fileWatcher == nil else { return }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let watcher = FileWatcher(["\(home)/.Trash"])
+        watcher.queue = DispatchQueue.global()
+        watcher.callback = { event in
+            checkApp(file: event.path)
+        }
+        watcher.start()
+        fileWatcher = watcher
     }
-    globalFileWatcher?.start()
-}
 
-func stopGlobalFileWatcher() {
-    globalFileWatcher?.stop()
-    globalFileWatcher = nil
-}
-
-func setupNotificationListener() {
-    let notificationCenter = DistributedNotificationCenter.default()
-    notificationCenter.addObserver(forName: Notification.Name("AppleCleaner.StartFileWatcher"), object: nil, queue: nil) { notification in
-        print("Received start notification")
-        startGlobalFileWatcher()
+    static func stopFileWatcher() {
+        fileWatcher?.stop()
+        fileWatcher = nil
     }
-    notificationCenter.addObserver(forName: Notification.Name("AppleCleaner.StopFileWatcher"), object: nil, queue: nil) { notification in
-        print("Received stop notification")
-        stopGlobalFileWatcher()
+
+    static func setupNotificationListener() {
+        // Delivered on the main queue, where the watcher lives.
+        let notificationCenter = DistributedNotificationCenter.default()
+        notificationCenter.addObserver(forName: Notification.Name("AppleCleaner.StartFileWatcher"), object: nil, queue: .main) { _ in
+            print("Received start notification")
+            MainActor.assumeIsolated { startFileWatcher() }
+        }
+        notificationCenter.addObserver(forName: Notification.Name("AppleCleaner.StopFileWatcher"), object: nil, queue: .main) { _ in
+            print("Received stop notification")
+            MainActor.assumeIsolated { stopFileWatcher() }
+        }
+    }
+
+    static func run() {
+        setupNotificationListener()
+        startFileWatcher()
+        RunLoop.main.run()
     }
 }
 
-func main() {
-    setupNotificationListener()
-    startGlobalFileWatcher()
-    RunLoop.main.run()
-}
+// The program starts on the main thread.
+MainActor.assumeIsolated { Sentinel.run() }
 
 
+/// Called on the watcher's queue for every change in the Trash.
 func checkApp(file: String) {
     let app = URL(fileURLWithPath: file)
     let appExt = app.pathExtension

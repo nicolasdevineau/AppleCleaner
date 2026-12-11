@@ -111,7 +111,8 @@ extension FileWatcher {
  * Callback signature
  */
 extension FileWatcher {
-    public typealias CallBack = (_ fileWatcherEvent: FileWatcherEvent) -> Void
+    /// Called on the watcher's queue, not on the thread that set it.
+    public typealias CallBack = @Sendable (_ fileWatcherEvent: FileWatcherEvent) -> Void
 }
 
 
