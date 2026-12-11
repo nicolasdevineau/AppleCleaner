@@ -420,102 +420,70 @@ struct PearCLI: ParsableCommand {
             shouldDisplay: false
         )
 
-        @Option(name: .long, help: .hidden)
-        var message: String = "Homebrew is requesting your password to perform a privileged action"
-
         func run() throws {
-            // Check keychain first
-            if let cached = KeychainPasswordManager.shared.retrievePassword() {
+            let caller = AskPassCaller.current()
+
+            // sudo starts its askpass program as a direct child. Nothing else has a reason to
+            // call this, and whatever calls it reads the password on standard output.
+            guard caller.isSudo else {
+                FileHandle.standardError.write(Data("ask-password only answers to \(AskPassCaller.sudoPath).\n".utf8))
+                Darwin.exit(1)
+            }
+
+            // The cached password only serves the operations AppleCleaner itself started.
+            // Otherwise any program could point SUDO_ASKPASS at this bundle and get root
+            // without a prompt for as long as the cache lasts. Other requests (a scheduled
+            // Homebrew update for instance) get the dialog, which says where they come from.
+            let ownPath = AskPassCaller.executablePath(of: getpid()) ?? AskPassCaller.unknownPath
+            let startedByApp = caller.isStarted(by: ownPath)
+
+            if startedByApp, let cached = KeychainPasswordManager.shared.retrievePassword() {
                 print(cached)
                 Darwin.exit(0)
             }
 
-            // Not cached, get fresh password
-            guard let password = obtainPassword() else {
+            // The dialog is shown by this process: the password goes from the text field to
+            // sudo's pipe and nowhere else. (It used to travel through distributed
+            // notifications when the app was open, which any process can observe and post.)
+            guard let password = Self.showPasswordDialog(startedByApp: startedByApp, requester: caller.requesterDescription) else {
                 Darwin.exit(1)
             }
 
             // Save to keychain (uses user-configured timeout from settings)
-            KeychainPasswordManager.shared.savePassword(password)
+            if startedByApp {
+                KeychainPasswordManager.shared.savePassword(password)
+            }
 
             // Print and exit immediately
             print(password)
             Darwin.exit(0)
         }
 
-        // MARK: - Obtain Password
-        private func obtainPassword() -> String? {
-            // Check if AppleCleaner main app is running
-            let runningApps = NSWorkspace.shared.runningApplications
-            let applecleanerRunning = runningApps.contains { app in
-                app.bundleIdentifier == "com.nicolasdevineau.AppleCleaner" &&
-                app.processIdentifier != ProcessInfo.processInfo.processIdentifier
-            }
-
-            if applecleanerRunning {
-                return requestPasswordFromMainApp()
-            } else {
-                _ = NSApplication.shared
-                return Self.showPasswordDialog(message: message)
-            }
-        }
-
-        // MARK: - Request Password from Main App
-        private func requestPasswordFromMainApp() -> String? {
-            let center = DistributedNotificationCenter.default()
-            let requestId = UUID().uuidString
-            var receivedPassword: String?
-            let semaphore = DispatchSemaphore(value: 0)
-
-            let observerQueue = OperationQueue()
-            let observer = center.addObserver(
-                forName: NSNotification.Name("com.nicolasdevineau.AppleCleaner.passwordResponse"),
-                object: nil,
-                queue: observerQueue
-            ) { notification in
-                if let userInfo = notification.userInfo,
-                   let responseId = userInfo["requestId"] as? String,
-                   responseId == requestId {
-                    receivedPassword = userInfo["password"] as? String
-                    semaphore.signal()
-                }
-            }
-
-            center.postNotificationName(
-                NSNotification.Name("com.nicolasdevineau.AppleCleaner.passwordRequest"),
-                object: nil,
-                userInfo: [
-                    "requestId": requestId,
-                    "message": message
-                ],
-                deliverImmediately: true
-            )
-
-            let timeout = DispatchTime.now() + .seconds(60)
-            if semaphore.wait(timeout: timeout) == .success {
-                center.removeObserver(observer)
-                return receivedPassword?.isEmpty == false ? receivedPassword : nil
-            } else {
-                center.removeObserver(observer)
-                return nil
-            }
-        }
-
         // MARK: - Show Password Dialog
-        private static func showPasswordDialog(message: String) -> String? {
+        private static func showPasswordDialog(startedByApp: Bool, requester: String) -> String? {
+            // This short-lived process needs AppKit for the dialog, but no Dock icon.
+            let app = NSApplication.shared
+            app.setActivationPolicy(.accessory)
+
             let alert = NSAlert()
             alert.messageText = "AppleCleaner"
-            alert.informativeText = message
-            alert.alertStyle = .informational
-            alert.addButton(withTitle: "OK")
-            alert.addButton(withTitle: "Cancel")
+            if startedByApp {
+                alert.informativeText = String(localized: "Homebrew is requesting your password to perform a privileged action")
+                alert.alertStyle = .informational
+            } else {
+                alert.informativeText = String(localized: "A program started outside AppleCleaner is requesting your administrator password. Enter it only if you expect this request, for example for a scheduled Homebrew update.")
+                    + "\n\n" + String(localized: "Requested by: \(requester)")
+                alert.alertStyle = .warning
+            }
+            alert.addButton(withTitle: String(localized: "OK"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
 
             let secureTextField = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-            secureTextField.placeholderString = "Password"
+            secureTextField.placeholderString = String(localized: "Password")
             alert.accessoryView = secureTextField
             alert.window.initialFirstResponder = secureTextField
 
-            NSApp.activate(ignoringOtherApps: true)
+            app.activate(ignoringOtherApps: true)
 
             let response = alert.runModal()
 
