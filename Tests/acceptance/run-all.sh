@@ -7,6 +7,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 failed=0
 for check in \
     cli-orphans-keep-installed-apps.sh \
+    cli-uninstall-runs.sh \
     release-has-no-debug-entitlement.sh \
     askpass-refuses-direct-call.sh
 do
