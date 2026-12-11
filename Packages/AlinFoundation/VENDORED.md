@@ -16,7 +16,8 @@ Vendored so that security fixes can be made in this fork.
 - `Authorization.swift`: the authorization item and rights are only used inside the
   closures that keep their pointers valid; the output pipe is closed once.
 - `Utilities.swift`: `logOS` (diagnostics to the log and standard error), numeric
-  version comparison.
+  version comparison; the troubleshooting log file and the fallback log subsystem no
+  longer carry the original app's name.
 - `Package.swift`, `ColorPicker.swift`, `HelperToolManager.swift`,
   `PermissionManager.swift`, `Styles.swift`, `UpdateView.swift`: build warnings fixed
   and macOS 14 minimum.

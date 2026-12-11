@@ -29,7 +29,7 @@ public func logOS(_ items: Any..., separator: String = " ", category: String = L
 }
 
 private func recordLog(_ message: String, category: String, logType: OSLogType) {
-    let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.alienator88.fallback", category: category)
+    let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "AlinFoundation", category: category)
     logger.log(level: logType, "\(message, privacy: .public)")
     // Store the log message in memory (LogStorage.shared always exists)
     let formatter = DateFormatter()
@@ -485,7 +485,8 @@ public func ensureApplicationSupportFolderExists() {
 public func writeLog(string: String) {
     let fileManager = FileManager.default
     let home = fileManager.homeDirectoryForCurrentUser.path
-    let logFilePath = "\(home)/Downloads/pearcleaner.log"
+    let appName = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "app").lowercased()
+    let logFilePath = "\(home)/Downloads/\(appName).log"
 
     // Check if the log file exists, and create it if it doesn't
     if !fileManager.fileExists(atPath: logFilePath) {
