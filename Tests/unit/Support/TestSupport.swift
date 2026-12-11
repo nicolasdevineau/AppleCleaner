@@ -7,6 +7,12 @@ import Foundation
 
 var testFailures = 0
 
+/// Called first by each test program: results are printed as they come, so that a crash
+/// does not swallow the lines already produced.
+func startTests() {
+    setvbuf(stdout, nil, _IONBF, 0)
+}
+
 func check(_ condition: @autoclosure () -> Bool, _ what: String, line: UInt = #line) {
     if condition() {
         print("PASS: \(what)")

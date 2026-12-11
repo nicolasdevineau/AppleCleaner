@@ -4,6 +4,7 @@
 
 import Foundation
 
+startTests()
 let scratch = makeScratchFolder("lipo")
 let fm = FileManager.default
 

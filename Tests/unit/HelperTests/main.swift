@@ -7,6 +7,7 @@
 import Foundation
 import Security
 
+startTests()
 let fm = FileManager.default
 let scratch = makeScratchFolder("helper")
 let trash = scratch + "/trash"
