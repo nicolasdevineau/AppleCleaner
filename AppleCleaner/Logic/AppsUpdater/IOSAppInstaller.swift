@@ -389,15 +389,16 @@ class IOSAppInstaller {
         let symlinkPath = normalizedPath.appendingPathComponent("WrappedBundle")
 
         // Script 1: Atomic replacement (all commands chained with &&)
+        // Tools by absolute path: this runs as root, a name looked up in PATH could be another program.
         let installScript = """
-        pkill -x \(shq(wrappedBundleName.replacingOccurrences(of: ".app", with: ""))) 2>/dev/null || true && \
-        mv \(shq(oldWrapper.path)) \(shq(backupWrapper.path)) && \
-        mv \(shq(newWrapper.path)) \(shq(oldWrapper.path)) && \
-        chown -R root:wheel \(shq(normalizedPath.path)) && \
-        chmod -R 755 \(shq(normalizedPath.path)) && \
-        rm -f \(shq(symlinkPath.path)) && \
-        ln -s \(shq("Wrapper/" + wrappedBundleName)) \(shq(symlinkPath.path)) && \
-        rm -rf \(shq(backupWrapper.path))
+        /usr/bin/pkill -x \(shq(wrappedBundleName.replacingOccurrences(of: ".app", with: ""))) 2>/dev/null || true && \
+        /bin/mv \(shq(oldWrapper.path)) \(shq(backupWrapper.path)) && \
+        /bin/mv \(shq(newWrapper.path)) \(shq(oldWrapper.path)) && \
+        /usr/sbin/chown -R root:wheel \(shq(normalizedPath.path)) && \
+        /bin/chmod -R 755 \(shq(normalizedPath.path)) && \
+        /bin/rm -f \(shq(symlinkPath.path)) && \
+        /bin/ln -s \(shq("Wrapper/" + wrappedBundleName)) \(shq(symlinkPath.path)) && \
+        /bin/rm -rf \(shq(backupWrapper.path))
         """
 
         let result = try await runSUCommand(
@@ -411,7 +412,7 @@ class IOSAppInstaller {
             printOS("Atomic replacement failed, attempting to restore backup...")
 
             if FileManager.default.fileExists(atPath: backupWrapper.path) {
-                let restoreScript = "mv \(shq(backupWrapper.path)) \(shq(oldWrapper.path))"
+                let restoreScript = "/bin/mv \(shq(backupWrapper.path)) \(shq(oldWrapper.path))"
                 let _ = try await runSUCommand(
                     restoreScript,
                     errorContext: "Failed to restore backup after failed installation"

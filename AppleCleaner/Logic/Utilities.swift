@@ -849,7 +849,11 @@ func runWithAdminPrompt(_ command: String) -> (Bool, String) {
     // Authorization Services only reports whether the prompt succeeded, not the command's exit
     // status, so the shell prints it on a marker line that is parsed and removed here.
     let marker = "__APPLECLEANER_EXIT_STATUS="
-    let (authorized, output) = performPrivilegedCommands(commands: "{ \(command) ; } 2>&1; echo \"\(marker)$?\"")
+    // The root shell inherits the app's environment. A fixed PATH keeps a command written
+    // without its folder from being looked up in a folder the user can write (Homebrew's,
+    // for instance, when the app was started from a terminal).
+    let systemPath = "PATH=/usr/bin:/bin:/usr/sbin:/sbin; export PATH; "
+    let (authorized, output) = performPrivilegedCommands(commands: "\(systemPath){ \(command) ; } 2>&1; echo \"\(marker)$?\"")
     guard authorized else { return (false, output) }
     var lines = output.components(separatedBy: "\n")
     while let last = lines.last, last.isEmpty { lines.removeLast() }

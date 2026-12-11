@@ -370,7 +370,7 @@ class HelperToolManager: ObservableObject {
 
         // Execute sfltool resetbtm to clear Background Task Management database
         // NOTE: This only works if user has disabled the service in System Settings first
-        let (success, output) = performPrivilegedCommands(commands: "sfltool resetbtm")
+        let (success, output) = performPrivilegedCommands(commands: "/usr/bin/sfltool resetbtm")
 
         if success {
             printOS("BTM reset succeeded")
