@@ -591,15 +591,10 @@ extension URL {
     }
 }
 
-// Removes the sidebar toggle button from the toolbar, if running on macOS 14.0 or newer.
+// Removes the sidebar toggle button from the toolbar.
 extension View {
-    @ViewBuilder
     func removeSidebarToggle() -> some View {
-        if #available(macOS 14.0, *) {
-            self.toolbar(removing: .sidebarToggle)
-        } else {
-            self
-        }
+        self.toolbar(removing: .sidebarToggle)
     }
 }
 

@@ -59,7 +59,7 @@ public struct ColorButtonView: View {
             ColorPickerSliderView(themeManager: themeManager, templateColors: .constant(colors))
         }
         .onAppear(perform: updateHexCode)
-        .onChange(of: themeManager.pickerColor) { _ in
+        .onChange(of: themeManager.pickerColor) {
             updateHexCode()
         }
     }
@@ -101,7 +101,7 @@ public struct ColorPickerSliderView: View {
                     TextField("Enter hex code", text: $themeManager.hexCode)
                         .textFieldStyle(.plain)
                         .padding(5)
-                        .onChange(of: themeManager.hexCode) { newVal in
+                        .onChange(of: themeManager.hexCode) { _, newVal in
                             // Only update if the new value is different
                             let validHex = processHexCode(newVal)
                             if themeManager.hexCode != validHex {
@@ -148,7 +148,7 @@ public struct ColorPickerSliderView: View {
                         Slider(value: $red, in: 0...1)
                             .opacity(0.0)
                             .background(ThumbView(value: $red, range: 0...1))
-                            .onChange(of: red) { newVal in
+                            .onChange(of: red) { _, newVal in
                                 updatePickerColor()
                             }
                     }
@@ -174,7 +174,7 @@ public struct ColorPickerSliderView: View {
                         Slider(value: $green, in: 0...1)
                             .opacity(0.0)
                             .background(ThumbView(value: $green, range: 0...1))
-                            .onChange(of: green) { newVal in
+                            .onChange(of: green) { _, newVal in
                                 updatePickerColor()
                             }
                     }
@@ -200,7 +200,7 @@ public struct ColorPickerSliderView: View {
                         Slider(value: $blue, in: 0...1)
                             .opacity(0.0)
                             .background(ThumbView(value: $blue, range: 0...1))
-                            .onChange(of: blue) { newVal in
+                            .onChange(of: blue) { _, newVal in
                                 updatePickerColor()
                             }
                     }

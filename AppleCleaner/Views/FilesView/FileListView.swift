@@ -172,7 +172,7 @@ struct FileListView: View {
                                 updateSortedFiles()
                                 updateMemoizedFiles()
                             }
-                            .onChange(of: sortedFiles) { _ in
+                            .onChange(of: sortedFiles) {
                                 updateMemoizedFiles()
                             }
                         } else {
@@ -203,7 +203,7 @@ struct FileListView: View {
                                 updateSortedFiles()
                                 updateMemoizedFiles()
                             }
-                            .onChange(of: sortedFiles) { _ in
+                            .onChange(of: sortedFiles) {
                                 updateMemoizedFiles()
                             }
                         }
@@ -214,7 +214,7 @@ struct FileListView: View {
                             lastRefreshDate = Date()
                         }
                     }
-                    .onChange(of: appState.showProgress) { isShowing in
+                    .onChange(of: appState.showProgress) { _, isShowing in
                         // When scan completes (showProgress becomes false), update refresh date
                         if !isShowing && appState.appInfo.fileSize.keys.count > 0 {
                             lastRefreshDate = Date()

@@ -1216,14 +1216,14 @@ struct PipPackageCleanerView: View {
             let detectedPackages = await detectSitePackages(pythonPath: pythonPath)
             sitePackages = detectedPackages
         }
-        .onChange(of: pythonPath) { newPath in
+        .onChange(of: pythonPath) { _, newPath in
             // When Python path changes, detect new site-packages
             Task {
                 let detectedPackages = await detectSitePackages(pythonPath: newPath)
                 sitePackages = detectedPackages
             }
         }
-        .onChange(of: sortOption) { _ in
+        .onChange(of: sortOption) {
             // When sort option changes, calculate sizes for packages that haven't been calculated yet
             if sortOption == .size {
                 Task {

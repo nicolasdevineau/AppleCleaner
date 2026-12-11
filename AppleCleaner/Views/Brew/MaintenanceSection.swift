@@ -392,7 +392,7 @@ struct MaintenanceSection: View {
         .onAppear {
             runAllChecks()
         }
-        .onChange(of: brewManager.maintenanceRefreshTrigger) { _ in
+        .onChange(of: brewManager.maintenanceRefreshTrigger) {
             runAllChecks()
         }
     }

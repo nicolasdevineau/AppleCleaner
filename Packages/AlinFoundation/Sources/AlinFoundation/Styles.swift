@@ -90,7 +90,7 @@ public struct AFButtonStyle: ButtonStyle {
         .onHover(perform: { hovering in
             hovered = hovering
         })
-        .onChange(of: configuration.isPressed) { isPressed in
+        .onChange(of: configuration.isPressed) { _, isPressed in
             pressed = isPressed
         }
     }
@@ -268,21 +268,10 @@ public struct AniButton: View {
             Circle()
                 .frame(width: show ? 400 : 0, height: show ? 400 : 0)
                 .foregroundStyle(.blue)
-            if #available(macOS 14.0, *) {
-                Image(systemName: show ? "paintbrush.fill" : "paintbrush")
-                    .font(.system(size: 25))
-                    .foregroundStyle(show ? .white : .white.opacity(0.5))
-                    .contentTransition(.symbolEffect)
-            } else if #available(macOS 13.0, *) {
-                Image(systemName: show ? "paintbrush.fill" : "paintbrush")
-                    .font(.system(size: 25))
-                    .foregroundStyle(show ? .white : .white.opacity(0.5))
-                    .contentTransition(.opacity)
-            } else {
-                Image(systemName: show ? "paintbrush.fill" : "paintbrush")
-                    .font(.system(size: 25))
-                    .foregroundStyle(show ? .white : .white.opacity(0.5))
-            }
+            Image(systemName: show ? "paintbrush.fill" : "paintbrush")
+                .font(.system(size: 25))
+                .foregroundStyle(show ? .white : .white.opacity(0.5))
+                .contentTransition(.symbolEffect)
         }
         .frame(width: 150, height: 150)
         .clipShape(RoundedRectangle(cornerRadius: 20))
@@ -460,7 +449,7 @@ public struct LogViewDimensions: ViewModifier {
                     .onAppear {
                         updateSize(geometry.size)
                     }
-                    .onChange(of: geometry.size) { newSize in
+                    .onChange(of: geometry.size) { _, newSize in
                         updateSize(newSize)
                     }
             })

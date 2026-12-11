@@ -59,7 +59,7 @@ A free, source-available Mac app cleaner. AppleCleaner is a personal fork that k
 | 15.x          | Sequoia  | ✅        |
 | 26.x          | Tahoe    | ✅        |
 | 27.x          | Golden Gate | ✅ (tested on 27.3) |
-> Versions prior to macOS 13.0 are not supported due to missing Swift/SwiftUI APIs required by the app.
+> Versions prior to macOS 14.0 are not supported due to missing Swift/SwiftUI APIs required by the app.
 
 ## Building from source
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (ignored by git) and set `DEVELOPMENT_TEAM` to your own Apple team ID.

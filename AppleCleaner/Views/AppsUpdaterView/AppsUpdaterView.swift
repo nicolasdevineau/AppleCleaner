@@ -123,7 +123,7 @@ struct AppsUpdaterView: View {
                     }
                 }
             }
-            .onChange(of: allUpdateableApps) { newApps in
+            .onChange(of: allUpdateableApps) { _, newApps in
                 // Auto-clear selectedApp if it no longer exists in the updates list
                 if let selected = selectedApp,
                    !newApps.contains(where: { $0.id == selected.id }) {

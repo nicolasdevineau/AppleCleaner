@@ -64,7 +64,7 @@ struct AppSearchView: View {
             // Initialize grid mode based on current sidebar width
             appState.isGridMode = sidebarWidth > 316
         }
-        .onChange(of: sidebarWidth) { newWidth in
+        .onChange(of: sidebarWidth) { _, newWidth in
             // Update grid mode when sidebar width changes programmatically
             let newGridMode = newWidth > 316
             if newGridMode != appState.isGridMode {

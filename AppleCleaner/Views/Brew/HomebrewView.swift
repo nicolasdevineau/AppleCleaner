@@ -251,7 +251,7 @@ struct HomebrewView: View {
                 }
             }
         }
-        .onChange(of: consoleManager.showConsole) { newValue in
+        .onChange(of: consoleManager.showConsole) { _, newValue in
             Task { @MainActor in
                 brewController.consoleEnabled = newValue
             }

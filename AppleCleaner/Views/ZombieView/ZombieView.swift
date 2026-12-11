@@ -79,7 +79,7 @@ struct ZombieView: View {
                                 .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
 
                             TextField("Search...", text: $searchZ)
-                                .onChange(of: searchZ) { newValue in
+                                .onChange(of: searchZ) { _, newValue in
                                     updateMemoizedFiles(for: newValue, selectedSort: selectedSort)
                                 }
                                 .textFieldStyle(.plain)
@@ -296,7 +296,7 @@ struct ZombieView: View {
                     lastRefreshDate = Date()
                 }
             }
-            .onChange(of: appState.zombieFile.fileSize) { _ in
+            .onChange(of: appState.zombieFile.fileSize) {
                 // Update memoized files whenever new files are added
                 updateMemoizedFiles(for: searchZ, selectedSort: selectedSort, force: true)
             }

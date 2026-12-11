@@ -163,7 +163,7 @@ struct SearchInstallSection: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            .onChange(of: searchType) { _ in
+            .onChange(of: searchType) {
                 // Clear search when switching tabs
                 searchQuery = ""
             }

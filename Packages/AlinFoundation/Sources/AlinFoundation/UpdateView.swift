@@ -472,7 +472,7 @@ public struct FrequencyView: View {
                     Text(frequency.rawValue.localized()).tag(frequency)
                 }
             }
-            .onChange(of: updater.updateFrequency) { _ in
+            .onChange(of: updater.updateFrequency) {
                 localNextUpdateDate = updater.nextUpdateDate
                 updater.checkForUpdates()
             }
