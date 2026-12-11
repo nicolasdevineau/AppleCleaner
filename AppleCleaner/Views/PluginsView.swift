@@ -1351,7 +1351,7 @@ struct AudioPluginRowView: View {
                 }
             }
         }
-        .onChange(of: isExpanded) { expanded in
+        .onChange(of: isExpanded) { _, expanded in
             if expanded {
                 // Always search when expanding, clear previous results
                 searchForRelatedFiles()

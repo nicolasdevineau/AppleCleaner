@@ -426,10 +426,10 @@ struct ClickableColorSquare: View {
                 .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
         }
         .frame(width: 80)
-        .onChange(of: colorsText) { _ in
+        .onChange(of: colorsText) {
             selectedColor = currentColor
         }
-        .onChange(of: colorScheme) { _ in
+        .onChange(of: colorScheme) {
             selectedColor = currentColor
         }
         .onAppear {
@@ -557,7 +557,7 @@ struct ThemeCustomizationView: View {
         .onAppear {
             loadCurrentColors()
         }
-        .onChange(of: colorScheme) { _ in
+        .onChange(of: colorScheme) {
             loadCurrentColors()
         }
     }

@@ -213,23 +213,13 @@ struct UpdaterSourceCheckboxSection: View {
                         updateManager.removePreReleaseApps(from: .sparkle)
                     }
                 }) {
-                    if #available(macOS 14.0, *) {
-                        Image(systemName: sources.sparkle.includePreReleases ? "flask.fill" : "flask")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 15, height: 15)
-                            .foregroundStyle(sources.sparkle.includePreReleases ? .green : ThemeColors.shared(for: colorScheme).secondaryText)
-                            .contentShape(Rectangle())
-                            .help(sources.sparkle.includePreReleases ? "Disable pre-releases" : "Enable pre-releases")
-                    } else {
-                        Image(systemName: "testtube.2")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 15, height: 15)
-                            .foregroundStyle(sources.sparkle.includePreReleases ? .green : ThemeColors.shared(for: colorScheme).secondaryText)
-                            .contentShape(Rectangle())
-                            .help(sources.sparkle.includePreReleases ? "Disable pre-releases" : "Enable pre-releases")
-                    }
+                    Image(systemName: sources.sparkle.includePreReleases ? "flask.fill" : "flask")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 15, height: 15)
+                        .foregroundStyle(sources.sparkle.includePreReleases ? .green : ThemeColors.shared(for: colorScheme).secondaryText)
+                        .contentShape(Rectangle())
+                        .help(sources.sparkle.includePreReleases ? "Disable pre-releases" : "Enable pre-releases")
                 }
                 .buttonStyle(.plain)
 

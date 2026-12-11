@@ -93,7 +93,7 @@ struct CaskAdoptionContentView: View {
                     HStack(spacing: 8) {
                         TextField("e.g., firefox", text: $manualEntry)
                             .textFieldStyle(.roundedBorder)
-                            .onChange(of: manualEntry) { newValue in
+                            .onChange(of: manualEntry) { _, newValue in
                                 onManualEntryChange(newValue)
                             }
 

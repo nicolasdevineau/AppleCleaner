@@ -172,7 +172,7 @@ struct MainWindow: View {
                 }
             }
         }
-        .onChange(of: consoleManager.showConsole) { newValue in
+        .onChange(of: consoleManager.showConsole) { _, newValue in
             // Save console state
             let state = ConsoleState(isOpen: newValue, height: consoleManager.consoleHeight)
             if let encoded = try? JSONEncoder().encode(state) {
@@ -186,7 +186,7 @@ struct MainWindow: View {
                 }
             }
         }
-        .onChange(of: consoleManager.consoleHeight) { newValue in
+        .onChange(of: consoleManager.consoleHeight) { _, newValue in
             // Save console height when changed
             let state = ConsoleState(isOpen: consoleManager.showConsole, height: newValue)
             if let encoded = try? JSONEncoder().encode(state) {
@@ -562,7 +562,7 @@ struct MountedVolumeView: View {
             // Start with root volume (index 0) selected
             selectedVolumeIndex = 0
         }
-        .onChange(of: appState.isGridMode) { isGrid in
+        .onChange(of: appState.isGridMode) { _, isGrid in
             // Hide tutorial when user switches to grid mode
             if isGrid {
                 dragTutorialShown = false
@@ -707,7 +707,7 @@ struct VolumeItemView: View {
                         Spacer()
 
                         let percentUsed = Double(volume.usedSpace) / Double(volume.totalSpace) * 100
-                        Text(String(format: "%.0f%% full", percentUsed))
+                        Text(String(format: NSLocalizedString("%.0f%% full", comment: "Disk usage percentage on the volume card"), percentUsed))
                             .font(.caption)
                             .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
                             .offset(y: -5)
@@ -863,7 +863,7 @@ struct VolumeItemView: View {
                 }
             }
         }
-        .onChange(of: isCenter) { centered in
+        .onChange(of: isCenter) { _, centered in
             if centered {
                 // Clear hover state when becoming center
                 isHovered = false
@@ -880,7 +880,7 @@ struct VolumeItemView: View {
                 usedSize = 0
             }
         }
-        .onChange(of: isCenter) { centered in
+        .onChange(of: isCenter) { _, centered in
             if centered && !volume.hasAnimated {
                 startVolumeAnimation()
             } else if !centered {

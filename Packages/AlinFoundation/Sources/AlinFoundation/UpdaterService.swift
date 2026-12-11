@@ -381,9 +381,9 @@ class UpdaterService: ObservableObject {
 
     private func fetchReleases(completion: @escaping ([Release]) -> Void) {
         let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/releases")!
-        var request = makeRequest(url: url, token: token)
+        let request = makeRequest(url: url, token: token)
         URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
-            guard let self = self else { return }
+            guard self != nil else { return }
 
             if handleGitHubResponseErrors(response: response, error: error) {
                 return

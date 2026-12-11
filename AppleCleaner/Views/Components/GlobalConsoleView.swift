@@ -154,12 +154,12 @@ struct GlobalConsoleView: View {
                         .id("consoleBottom")
                         .textSelection(.enabled)
                         .lineSpacing(1)
-                        .onChange(of: output) { _ in
+                        .onChange(of: output) {
                             withAnimation {
                                 proxy.scrollTo("consoleBottom", anchor: .bottom)
                             }
                         }
-                        .onChange(of: height) { _ in
+                        .onChange(of: height) {
                             withAnimation {
                                 proxy.scrollTo("consoleBottom", anchor: .bottom)
                             }

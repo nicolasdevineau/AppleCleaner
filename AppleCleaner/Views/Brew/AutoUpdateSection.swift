@@ -129,7 +129,7 @@ struct AutoUpdateSection: View {
                                         .toggleStyle(CircleCheckboxToggleStyle())
                                         .help("Update Homebrew itself")
                                         .disabled(!manager.isEnabled)
-                                        .onChange(of: manager.runUpdate) { _ in
+                                        .onChange(of: manager.runUpdate) {
                                             if manager.isEnabled && !manager.schedules.isEmpty {
                                                 Task {
                                                     do {
@@ -147,7 +147,7 @@ struct AutoUpdateSection: View {
                                         .toggleStyle(CircleCheckboxToggleStyle())
                                         .help("Upgrade currently installed packages")
                                         .disabled(!manager.isEnabled)
-                                        .onChange(of: manager.runUpgrade) { _ in
+                                        .onChange(of: manager.runUpgrade) {
                                             if manager.isEnabled && !manager.schedules.isEmpty {
                                                 Task {
                                                     do {
@@ -165,7 +165,7 @@ struct AutoUpdateSection: View {
                                         .toggleStyle(CircleCheckboxToggleStyle())
                                         .help("Remove orphaned dependencies, old package versions and scrub download cache")
                                         .disabled(!manager.isEnabled)
-                                        .onChange(of: manager.runCleanup) { _ in
+                                        .onChange(of: manager.runCleanup) {
                                             if manager.isEnabled && !manager.schedules.isEmpty {
                                                 Task {
                                                     do {
@@ -341,7 +341,7 @@ struct ScheduleRow: View {
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .help(schedule.isEnabled ? "Schedule is enabled" : "Schedule is disabled")
-                .onChange(of: schedule.isEnabled) { _ in
+                .onChange(of: schedule.isEnabled) {
                     // Instant save for toggle changes (don't trigger edit mode)
                     Task {
                         do {

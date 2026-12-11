@@ -6,7 +6,6 @@
 //
 
 import ServiceManagement
-import AlinFoundation
 
 @objc(HelperToolProtocol)
 public protocol HelperToolProtocol {

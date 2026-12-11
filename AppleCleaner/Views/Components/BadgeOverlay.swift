@@ -116,7 +116,7 @@ struct BadgeOverlay: View {
             .onDisappear {
                 NotificationCenter.default.removeObserver(self, name: .helperRequired, object: nil)
             }
-            .onChange(of: currentOverlay) { newValue in
+            .onChange(of: currentOverlay) { _, newValue in
                 // Animate when switching between overlay types or showing/hiding
                 withAnimation(animationEnabled ? .spring(response: 0.4, dampingFraction: 0.8) : .none) {
                     isVisible = newValue != nil

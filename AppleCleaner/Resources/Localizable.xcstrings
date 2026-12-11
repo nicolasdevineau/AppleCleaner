@@ -5,6 +5,17 @@
       "comment" : "Do not translate",
       "shouldTranslate" : false
     },
+    "%.0f%% full" : {
+      "comment" : "Disk usage percentage on the volume card",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%.0f %% utilisé"
+          }
+        }
+      }
+    },
     "(Build %@)" : {
       "localizations" : {
         "de" : {
@@ -39864,7 +39875,14 @@
       }
     },
     "Last modified: %@" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière modification : %@"
+          }
+        }
+      }
     },
     "Last Used Date" : {
       "localizations" : {
@@ -42466,7 +42484,14 @@
       }
     },
     "Loading permissions..." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement des autorisations…"
+          }
+        }
+      }
     },
     "Loading plugins..." : {
       "localizations" : {
@@ -54175,6 +54200,16 @@
         }
       }
     },
+    "Open Full Disk Access Settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages d'accès complet au disque"
+          }
+        }
+      }
+    },
     "Pending schedules" : {
       "localizations" : {
         "de" : {
@@ -54310,7 +54345,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Effectuez des opérations nessécitant les privilégiées admin de manière transparente sans invite de mot de passe"
+            "value" : "Effectuez les opérations nécessitant les privilèges administrateur de manière transparente, sans demande de mot de passe"
           }
         },
         "id" : {
@@ -54999,6 +55034,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "權限缺失！"
+          }
+        }
+      }
+    },
+    "Personal folder: not selected automatically, check before deleting" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier personnel : non sélectionné automatiquement, vérifiez avant de supprimer"
           }
         }
       }
@@ -56422,7 +56467,14 @@
       }
     },
     "Previous action: %@" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action précédente : %@"
+          }
+        }
+      }
     },
     "Privileged Helper Not Installed!" : {
       "localizations" : {
@@ -70608,6 +70660,16 @@
         }
       }
     },
+    "Shared app data: not selected automatically" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données partagées entre apps : non sélectionnées automatiquement"
+          }
+        }
+      }
+    },
     "Show announcements badge again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -78776,6 +78838,16 @@
         }
       }
     },
+    "This is a Group Container: data shared by apps of the same developer. No installed app claims it, but it is not selected automatically. Check before selecting it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il s'agit d'un Group Container : des données partagées par les apps d'un même développeur. Aucune app installée ne le revendique, mais il n'est pas sélectionné automatiquement. Vérifiez-le avant de le sélectionner."
+          }
+        }
+      }
+    },
     "This is a web app" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -79010,6 +79082,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此為一個已封裝的 iOS App"
+          }
+        }
+      }
+    },
+    "This item is in a personal folder (Documents, Desktop, home…). It may contain your own files, so it is not selected automatically. Check its contents before selecting it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet élément se trouve dans un dossier personnel (Documents, Bureau, dossier de départ…). Il peut contenir vos propres fichiers, il n'est donc pas sélectionné automatiquement. Vérifiez son contenu avant de le sélectionner."
           }
         }
       }
@@ -90126,7 +90208,14 @@
       }
     },
     "View TCC permissions for this app" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les autorisations TCC de cette app"
+          }
+        }
+      }
     },
     "View Update" : {
       "localizations" : {

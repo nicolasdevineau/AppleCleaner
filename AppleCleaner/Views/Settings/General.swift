@@ -203,7 +203,7 @@ struct GeneralSettingsTab: View {
                             .help("Clear cached credentials immediately")
                         }
                         .padding(5)
-                        .onChange(of: sudoCacheTimeout) { newValue in
+                        .onChange(of: sudoCacheTimeout) { _, newValue in
                             sudoCacheTimeoutData = (try? JSONEncoder().encode(newValue)) ?? Data()
                         }
 
@@ -271,7 +271,7 @@ struct GeneralSettingsTab: View {
                             set: { sensitivityLevel = SearchSensitivityLevel(rawValue: Int($0)) ?? .strict }
                         ), in: 0...Double(SearchSensitivityLevel.allCases.count - 1), step: 1)
                         .tint(sensitivityLevel.color)
-                        .onChange(of: sensitivityLevel) { newLevel in
+                        .onChange(of: sensitivityLevel) { _, newLevel in
                             if newLevel == .deep && !deepLevelAlertShown {
                                 showDeepAlert = true
                             }
@@ -309,7 +309,7 @@ struct GeneralSettingsTab: View {
                         Toggle(isOn: $sentinel, label: {
                         })
                         .toggleStyle(SettingsToggle())
-                        .onChange(of: sentinel) { newValue in
+                        .onChange(of: sentinel) { _, newValue in
                             if newValue {
                                 launchctl(load: true)
                             } else {
@@ -370,7 +370,7 @@ struct GeneralSettingsTab: View {
                             Toggle(isOn: $appState.finderExtensionEnabled, label: {
                             })
                             .toggleStyle(SettingsToggle())
-                            .onChange(of: appState.finderExtensionEnabled) { newValue in
+                            .onChange(of: appState.finderExtensionEnabled) { _, newValue in
                                 if newValue {
                                     manageFinderPlugin(install: true)
                                 } else {
@@ -398,7 +398,7 @@ struct GeneralSettingsTab: View {
                                 Toggle(isOn: $showAppIconInMenu, label: {
                                 })
                                 .toggleStyle(SettingsToggle())
-                                .onChange(of: showAppIconInMenu) { newValue in
+                                .onChange(of: showAppIconInMenu) { _, newValue in
                                     UserDefaults.showAppIconInMenu = newValue
                                 }
                             }
@@ -452,7 +452,7 @@ struct GeneralSettingsTab: View {
                             Toggle(isOn: $isCLISymlinked, label: {
                             })
                             .toggleStyle(SettingsToggle())
-                            .onChange(of: isCLISymlinked) { newValue in
+                            .onChange(of: isCLISymlinked) { _, newValue in
                                 if newValue {
                                     manageSymlink(install: true)
                                 } else {
