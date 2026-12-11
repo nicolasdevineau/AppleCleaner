@@ -19,6 +19,7 @@ Tests/acceptance/run-all.sh /path/to/Build/Products/Release/PwareCleaner.app
 | `private-frameworks-are-weak-linked.sh` | the three private system frameworks are weak-linked, so the app can start without them |
 | `no-expiring-provisioning-profile.sh` | no bundle embeds a provisioning profile (7 days with a free account) and every app group starts with the team ID |
 | `askpass-refuses-direct-call.sh` | the hidden `ask-password` subcommand only answers to `/usr/bin/sudo`, and the password notification path is gone |
+| `services-menu-is-translated.sh` | the Services menu entry has its title in every language of the app (`ServicesMenu.strings` in each `.lproj`) |
 
 Each script exits 0 when the check passes and prints the reason when it fails.
 
