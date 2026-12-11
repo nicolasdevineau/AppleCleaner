@@ -1,15 +1,15 @@
 //
 //  AppGroupDefaults.swift
-//  AppleCleaner
+//  PwareCleaner
 //
 //  Created by Alin Lupascu on 9/30/25.
-//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
+//  Modified in the PwareCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation
 
 extension UserDefaults {
-    /// "<team ID>.com.nicolasdevineau.AppleCleaner", written into Info.plist at build time.
+    /// "<team ID>.com.nicolasdevineau.PwareCleaner", written into Info.plist at build time.
     /// On macOS an app group prefixed by the team ID needs no provisioning profile, unlike an
     /// iOS-style "group." ID: with a free developer account a profile expires after 7 days.
     static let appGroupIdentifier = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String ?? ""

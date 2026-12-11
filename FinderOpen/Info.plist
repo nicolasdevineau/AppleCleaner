@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>AppGroupIdentifier</key>
-	<string>$(DEVELOPMENT_TEAM).com.nicolasdevineau.AppleCleaner</string>
+	<string>$(DEVELOPMENT_TEAM).com.nicolasdevineau.PwareCleaner</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>

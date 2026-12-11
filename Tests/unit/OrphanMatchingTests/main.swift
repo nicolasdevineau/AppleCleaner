@@ -1,7 +1,7 @@
 //
 //  OrphanMatchingTests: the two rules that keep, out of the orphan list, files that the
 //  name-based search missed although their app is installed
-//  (AppleCleaner/Logic/OrphanMatching.swift).
+//  (PwareCleaner/Logic/OrphanMatching.swift).
 //
 
 import Foundation

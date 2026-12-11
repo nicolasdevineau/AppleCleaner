@@ -1,12 +1,14 @@
-# AppleCleaner
+# PwareCleaner
 
-AppleCleaner — fork de Pearcleaner (https://github.com/alienator88/Pearcleaner) par alienator88, sous licence Apache 2.0 avec Commons Clause (voir [LICENSE.md](LICENSE.md)).
+PwareCleaner — fork de Pearcleaner (https://github.com/alienator88/Pearcleaner) par alienator88, sous licence Apache 2.0 avec Commons Clause (voir [LICENSE.md](LICENSE.md)).
 
 <p align="center">
-   <img src="AppleCleaner%20Resources/apple.svg" align="center" width="160" height="160" alt="AppleCleaner icon" />
+   <img src="PwareCleaner%20Resources/icon.svg" align="center" width="160" height="160" alt="PwareCleaner icon" />
 </p>
 
-A free, source-available Mac app cleaner. AppleCleaner is a personal fork that keeps the original app working on current macOS releases, with updated dependencies and security fixes. All credit for the original app goes to its author, alienator88 (Alin Lupascu).
+A free, source-available Mac app cleaner. PwareCleaner is a personal fork that keeps the original app working on current macOS releases, with updated dependencies and security fixes. All credit for the original app goes to its author, alienator88 (Alin Lupascu).
+
+The app was first called AppleCleaner (former name). It was renamed PwareCleaner, with a new icon, because Apple's [guidelines for using its trademarks](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html) do not allow a variation of an Apple trademark in a product name, nor an image of a real apple. At its first launch, PwareCleaner takes over the settings and the delete history of AppleCleaner (former name).
 
 ### What changed in this fork
 - Builds with current Xcode on macOS 27, dependencies updated and pinned (AlinFoundation is vendored in `Packages/AlinFoundation`).
@@ -21,10 +23,10 @@ A free, source-available Mac app cleaner. AppleCleaner is a personal fork that k
 ## Features
 ### Core
 - **App Uninstall • Orphaned File Search • Development Environment Manager • File Search • Homebrew Manager • App Lipo • PKG Manager • Plugin Manager • Services Manager • Apps Updater** 
-- Drag/drop apps, CLI support, and deep link automation ([original guide](https://github.com/alienator88/Pearcleaner/wiki/Deep-Link-Guide); in AppleCleaner the URL scheme is `applecleaner://`)
+- Drag/drop apps, CLI support, and deep link automation ([original guide](https://github.com/alienator88/Pearcleaner/wiki/Deep-Link-Guide); in PwareCleaner the URL scheme is `pwarecleaner://`)
 - List or Grid view with badges for web/iOS apps
 - Finder Extension for right-click uninstall
-- AppleCleaner self-uninstall and other options
+- PwareCleaner self-uninstall and other options
 
 ### Utilities
 - Prune unused app translations, keeping only preferred languages
@@ -40,7 +42,7 @@ A free, source-available Mac app cleaner. AppleCleaner is a personal fork that k
 
 ## Screenshots
 
-These screenshots come from the original app, Pearcleaner. AppleCleaner keeps the same interface, with its own name and icon.
+These screenshots come from the original app, Pearcleaner. PwareCleaner keeps the same interface, with its own name and icon.
 
 <img src="https://github.com/user-attachments/assets/5095d30c-3665-4b24-bf00-756baac59026" align="left" width="400" />
 <img src="https://github.com/user-attachments/assets/e9841914-613e-4206-b0bd-07963bf27507" align="center" width="400" />
@@ -66,8 +68,8 @@ These screenshots come from the original app, Pearcleaner. AppleCleaner keeps th
 
 ## Building from source
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (ignored by git) and set `DEVELOPMENT_TEAM` to your own Apple team ID.
-2. Open `AppleCleaner.xcodeproj` and build the `AppleCleaner Debug` scheme.
-3. Enable the privileged helper and Sentinel from the app's Settings, then allow AppleCleaner in System Settings > General > Login Items & Extensions.
+2. Open `PwareCleaner.xcodeproj` and build the `PwareCleaner Debug` scheme.
+3. Enable the privileged helper and Sentinel from the app's Settings, then allow PwareCleaner in System Settings > General > Login Items & Extensions.
 
 ## Issues
 Please report problems with this fork [here](https://github.com/nicolasdevineau/AppleCleaner/issues). This is a personal project maintained on a best-effort basis.
@@ -77,10 +79,10 @@ Translations come from the original project's contributors. See the original dis
 
 ## License
 > [!IMPORTANT]
-> AppleCleaner, like the original project, is licensed under Apache 2.0 with [Commons Clause](https://commonsclause.com/). You can use, modify and share the source, but any form of monetization of the app or of modified versions is prohibited. See [LICENSE.md](LICENSE.md).
+> PwareCleaner, like the original project, is licensed under Apache 2.0 with [Commons Clause](https://commonsclause.com/). You can use, modify and share the source, but any form of monetization of the app or of modified versions is prohibited. See [LICENSE.md](LICENSE.md).
 
 ### Changes made in this fork
-Each source file of Pearcleaner changed by this fork carries the line "Modified in the AppleCleaner fork of Pearcleaner". Files that cannot hold a comment (the Xcode project and schemes, property lists, entitlements, string catalogs, JSON files, this README and the issue templates) were changed too. For any file, `git log -- <file>` shows what changed since the fork.
+Each source file of Pearcleaner changed by this fork carries the line "Modified in the PwareCleaner fork of Pearcleaner". Files that cannot hold a comment (the Xcode project and schemes, property lists, entitlements, string catalogs, JSON files, this README and the issue templates) were changed too. For any file, `git log -- <file>` shows what changed since the fork.
 
 ## Thanks
 - [alienator88](https://github.com/alienator88) for creating the original app, [Pearcleaner](https://github.com/alienator88/Pearcleaner). You can support the original author through [GitHub Sponsors](https://github.com/sponsors/alienator88).

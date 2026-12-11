@@ -1,11 +1,11 @@
 #!/bin/bash
-# `applecleaner list-orphaned` must not report files that belong to an installed app.
+# `pwarecleaner list-orphaned` must not report files that belong to an installed app.
 # Regression check for the search that ran with an empty list of installed apps and
 # reported the files of almost every installed app as orphans.
 #
 # Read-only: it only lists. It never calls `remove-orphaned`.
 #
-# usage: cli-orphans-keep-installed-apps.sh /path/to/AppleCleaner.app
+# usage: cli-orphans-keep-installed-apps.sh /path/to/PwareCleaner.app
 set -u
 . "$(dirname "$0")/lib.sh"
 require_app "${1:-}"

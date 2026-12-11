@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shared helpers for the acceptance checks. They run against a built AppleCleaner.app
+# Shared helpers for the acceptance checks. They run against a built PwareCleaner.app
 # and never delete anything, never ask for a password and never need sudo.
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -8,8 +8,8 @@ pass() { echo "PASS: $*"; }
 # require_app <path>: sets APP and BIN, or stops.
 require_app() {
     APP="${1%/}"
-    [ -n "$APP" ] || { echo "usage: $0 /path/to/AppleCleaner.app" >&2; exit 2; }
-    BIN="$APP/Contents/MacOS/AppleCleaner"
+    [ -n "$APP" ] || { echo "usage: $0 /path/to/PwareCleaner.app" >&2; exit 2; }
+    BIN="$APP/Contents/MacOS/PwareCleaner"
     [ -x "$BIN" ] || { echo "error: no executable at $BIN" >&2; exit 2; }
 }
 

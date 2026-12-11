@@ -3,7 +3,7 @@
 //  FinderOpen
 //
 //  Created by Alin Lupascu on 4/11/24.
-//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
+//  Modified in the PwareCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Cocoa
@@ -27,7 +27,7 @@ class FinderOpen: FIFinderSync {
             if let selectedItemURLs = FIFinderSyncController.default().selectedItemURLs(),
                selectedItemURLs.count == 1, selectedItemURLs.first?.pathExtension == "app" {
                 // Add menu item if the selected item is a .app file
-                let menuItem = NSMenuItem(title: String(localized: "AppleCleaner Uninstall"), action: #selector(openInMyApp), keyEquivalent: "")
+                let menuItem = NSMenuItem(title: String(localized: "PwareCleaner Uninstall"), action: #selector(openInMyApp), keyEquivalent: "")
                 // Add icon if enabled in main app
                 if UserDefaults.showAppIconInMenu {
                     if let appIcon = NSApp.applicationIconImage {
@@ -57,7 +57,7 @@ class FinderOpen: FIFinderSync {
         // Consider only the first selected item
         let firstSelectedItem = selectedItems[0]
         let path = firstSelectedItem.path
-        if let link = DeepLinkURL.openApp(path: path, host: "com.nicolasdevineau.AppleCleaner") {
+        if let link = DeepLinkURL.openApp(path: path, host: "com.nicolasdevineau.PwareCleaner") {
             NSWorkspace.shared.open(link)
         }
 

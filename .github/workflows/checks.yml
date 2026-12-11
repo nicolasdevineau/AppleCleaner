@@ -30,7 +30,7 @@ jobs:
       - name: Build the app (Release, unsigned)
         run: |
           set -o pipefail
-          xcodebuild -project AppleCleaner.xcodeproj -scheme "AppleCleaner Release" \
+          xcodebuild -project PwareCleaner.xcodeproj -scheme "PwareCleaner Release" \
             -configuration Release -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO build | tee build.log
       - name: The build has no warning
@@ -43,4 +43,4 @@ jobs:
           fi
           echo "No warning in the build log."
       - name: Checks that need no signature
-        run: Tests/acceptance/private-frameworks-are-weak-linked.sh build/Build/Products/Release/AppleCleaner.app
+        run: Tests/acceptance/private-frameworks-are-weak-linked.sh build/Build/Products/Release/PwareCleaner.app

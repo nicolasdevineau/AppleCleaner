@@ -1,5 +1,5 @@
 //
-//  LipoTests: thinning of one universal binary (AppleCleaner/Logic/Lipo.swift).
+//  LipoTests: thinning of one universal binary (PwareCleaner/Logic/Lipo.swift).
 //
 
 import Foundation

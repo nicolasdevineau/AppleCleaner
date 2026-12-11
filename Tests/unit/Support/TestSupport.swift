@@ -30,7 +30,7 @@ func finishTests() -> Never {
 /// A new empty folder under the system temporary directory, with its real path
 /// (on macOS the temporary directory is reached through the /var symbolic link).
 func makeScratchFolder(_ label: String) -> String {
-    let base = NSTemporaryDirectory() + "applecleaner-tests-\(label)-\(UUID().uuidString)"
+    let base = NSTemporaryDirectory() + "pwarecleaner-tests-\(label)-\(UUID().uuidString)"
     try! FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)
     guard let resolved = realpath(base, nil) else { fatalError("realpath failed for \(base)") }
     defer { free(resolved) }

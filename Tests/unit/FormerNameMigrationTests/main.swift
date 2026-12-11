@@ -1,6 +1,6 @@
 //
 //  FormerNameMigrationTests: the settings and the delete history kept under the app's former
-//  name are taken over once (AppleCleaner/Logic/FormerNameMigration.swift).
+//  name are taken over once (PwareCleaner/Logic/FormerNameMigration.swift).
 //
 
 import Foundation

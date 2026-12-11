@@ -1,6 +1,6 @@
 //
 //  HelperTests: path policy, descriptor-based moves and bundle thinning of the root helper
-//  (AppleCleanerHelper/HelperPolicy.swift and SecureFileOps.swift). Runs without privileges
+//  (PwareCleanerHelper/HelperPolicy.swift and SecureFileOps.swift). Runs without privileges
 //  in a scratch folder: a folder of the scratch area plays the part of the user's Trash.
 //
 
@@ -204,7 +204,7 @@ for rejectDebuggable in [false, true] {
 }
 
 try? fm.removeItem(atPath: scratch)
-// MARK: Journal kept under the former name (AppleCleanerHelper, former name)
+// MARK: Journal kept under the former name (AppleCleanerHelper)
 
 do {
     let current = scratch + "/journal-current.plist"

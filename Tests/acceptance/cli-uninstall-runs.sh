@@ -1,11 +1,11 @@
 #!/bin/bash
-# `applecleaner uninstall` and `uninstall-all` must run. They used to print their help
+# `pwarecleaner uninstall` and `uninstall-all` must run. They used to print their help
 # text and exit 0 without doing anything (their `run()` was async and never called).
 #
 # Safe: the path given does not exist, so there is nothing to remove. A command that
 # runs reports the invalid path and fails; one that does not run prints its usage.
 #
-# usage: cli-uninstall-runs.sh /path/to/AppleCleaner.app
+# usage: cli-uninstall-runs.sh /path/to/PwareCleaner.app
 set -u
 . "$(dirname "$0")/lib.sh"
 require_app "${1:-}"

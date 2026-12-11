@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="handle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c98a4b"/>
+      <stop offset="1" stop-color="#7c4a1e"/>
+    </linearGradient>
+    <linearGradient id="bristles" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffcf4a"/>
+      <stop offset="1" stop-color="#f08a12"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3a7bd5"/>
+      <stop offset="1" stop-color="#1f4fa0"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7fe3ff"/>
+      <stop offset="1" stop-color="#1fa4e0"/>
+    </linearGradient>
+  </defs>
+  <!-- broom, leaning to the left: handle from the top right down to the head -->
+  <g transform="translate(-70 -40) rotate(-35 512 560)">
+    <rect x="482" y="120" width="60" height="430" rx="30" fill="url(#handle)"/>
+    <!-- band holding the bristles -->
+    <rect x="402" y="530" width="220" height="70" rx="22" fill="url(#band)"/>
+    <!-- bristles: a fan that widens towards the floor -->
+    <path d="M412 590 L612 590 L700 860 Q512 900 324 860 Z" fill="url(#bristles)"/>
+    <g stroke="#d9700a" stroke-width="10" stroke-linecap="round" opacity="0.55">
+      <line x1="452" y1="610" x2="404" y2="850"/>
+      <line x1="492" y1="610" x2="472" y2="866"/>
+      <line x1="532" y1="610" x2="552" y2="866"/>
+      <line x1="572" y1="610" x2="620" y2="850"/>
+    </g>
+  </g>
+  <!-- three sparkles: four-pointed stars -->
+  <path d="M800 520 Q814 598 892 612 Q814 626 800 704 Q786 626 708 612 Q786 598 800 520 Z" fill="url(#spark)"/>
+  <path d="M830 330 Q838 376 884 384 Q838 392 830 438 Q822 392 776 384 Q822 376 830 330 Z" fill="url(#spark)"/>
+  <path d="M720 760 Q727 796 763 803 Q727 810 720 846 Q713 810 677 803 Q713 796 720 760 Z" fill="url(#spark)"/>
+</svg>

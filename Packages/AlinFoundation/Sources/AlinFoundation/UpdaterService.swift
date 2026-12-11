@@ -204,7 +204,7 @@ class UpdaterService: ObservableObject {
         return zipAssets.first
     }
 
-    // MARK: - Secure install (AppleCleaner fork)
+    // MARK: - Secure install (PwareCleaner fork)
     //
     // The original implementation deleted the installed app first, then unzipped whatever was
     // downloaded in its place (retrying with administrator rights), without verifying anything.

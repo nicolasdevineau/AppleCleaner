@@ -29,15 +29,15 @@ for suite in "$@"; do
     case "$suite" in
         lipo)
             build_and_run LipoTests \
-                "$ROOT/AppleCleaner/Logic/Lipo.swift" \
+                "$ROOT/PwareCleaner/Logic/Lipo.swift" \
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/LipoTests/main.swift"
             ;;
         helper)
             build_and_run HelperTests \
-                "$ROOT/AppleCleaner/Logic/Lipo.swift" \
-                "$ROOT/AppleCleanerHelper/HelperPolicy.swift" \
-                "$ROOT/AppleCleanerHelper/SecureFileOps.swift" \
+                "$ROOT/PwareCleaner/Logic/Lipo.swift" \
+                "$ROOT/PwareCleanerHelper/HelperPolicy.swift" \
+                "$ROOT/PwareCleanerHelper/SecureFileOps.swift" \
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/HelperTests/main.swift"
             ;;
@@ -49,13 +49,13 @@ for suite in "$@"; do
             ;;
         orphans)
             build_and_run OrphanMatchingTests \
-                "$ROOT/AppleCleaner/Logic/OrphanMatching.swift" \
+                "$ROOT/PwareCleaner/Logic/OrphanMatching.swift" \
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/OrphanMatchingTests/main.swift"
             ;;
         migration)
             build_and_run FormerNameMigrationTests \
-                "$ROOT/AppleCleaner/Logic/FormerNameMigration.swift" \
+                "$ROOT/PwareCleaner/Logic/FormerNameMigration.swift" \
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/FormerNameMigrationTests/main.swift"
             ;;
@@ -68,8 +68,8 @@ for suite in "$@"; do
             # data races between threads are compile errors.
             echo "== Sentinel in Swift 6 language mode"
             if swiftc -swift-version 6 -typecheck \
-                "$ROOT/AppleCleanerSentinel/main.swift" \
-                "$ROOT/AppleCleanerSentinel/FileWatcher.swift" \
+                "$ROOT/PwareCleanerSentinel/main.swift" \
+                "$ROOT/PwareCleanerSentinel/FileWatcher.swift" \
                 "$ROOT/Shared/DeepLinkURL.swift" 2>"$OUT/sentinel-swift6.log"; then
                 grep -E 'warning:' "$OUT/sentinel-swift6.log"
                 echo "PASS: Sentinel compiles in Swift 6 language mode"

@@ -3,7 +3,7 @@
 # Linked the ordinary way, the app could not start at all on a macOS version that no longer
 # ships one of them. Weak-linked, it starts and only the features that need them are off.
 #
-# usage: private-frameworks-are-weak-linked.sh /path/to/AppleCleaner.app
+# usage: private-frameworks-are-weak-linked.sh /path/to/PwareCleaner.app
 set -u
 . "$(dirname "$0")/lib.sh"
 require_app "${1:-}"

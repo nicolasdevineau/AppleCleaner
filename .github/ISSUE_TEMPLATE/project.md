@@ -2,7 +2,7 @@ This project is now in **maintenance mode**.
 
 ---
 
-I’m no longer accepting **NEW** feature requests as AppleCleaner has grown to be fairly feature rich, 
+I’m no longer accepting **NEW** feature requests as PwareCleaner has grown to be fairly feature rich, 
 and I want to avoid it ballooning further in size or scope. Keeping the project stable, focused, and maintainable is now the priority. Going forward, the focus will be on:
 
 - Bug fixes

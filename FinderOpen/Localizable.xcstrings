@@ -1,24 +1,24 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "AppleCleaner Uninstall" : {
+    "PwareCleaner Uninstall" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppleCleaner Deinstallation"
+            "value" : "PwareCleaner Deinstallation"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desinstalar AppleCleaner"
+            "value" : "Desinstalar PwareCleaner"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Désinstaller avec AppleCleaner"
+            "value" : "Désinstaller avec PwareCleaner"
           }
         },
         "id" : {
@@ -30,67 +30,67 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppleCleanerでアンインストール"
+            "value" : "PwareCleanerでアンインストール"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odinstaluj za pomocą AppleCleaner"
+            "value" : "Odinstaluj za pomocą PwareCleaner"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desinstalar o AppleCleaner"
+            "value" : "Desinstalar o PwareCleaner"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить через AppleCleaner"
+            "value" : "Удалить через PwareCleaner"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odinštalovať AppleCleanerom"
+            "value" : "Odinštalovať PwareCleanerom"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppleCleaner ile Kaldırma"
+            "value" : "PwareCleaner ile Kaldırma"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видалити через AppleCleaner"
+            "value" : "Видалити через PwareCleaner"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gỡ cài đặt AppleCleaner"
+            "value" : "Gỡ cài đặt PwareCleaner"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppleCleaner 卸载"
+            "value" : "PwareCleaner 卸载"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppleCleaner 解除安裝"
+            "value" : "PwareCleaner 解除安裝"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppleCleaner 解除安裝"
+            "value" : "PwareCleaner 解除安裝"
           }
         }
       }

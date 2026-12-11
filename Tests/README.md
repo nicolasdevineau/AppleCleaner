@@ -2,19 +2,19 @@
 
 ## Acceptance checks (`Tests/acceptance`)
 
-Shell checks that run against a built `AppleCleaner.app`. They only read: no file is
+Shell checks that run against a built `PwareCleaner.app`. They only read: no file is
 deleted, no password is asked and nothing needs `sudo`. Run them from a normal Terminal:
 in a sandboxed shell `codesign` cannot read signatures and the entitlement check stops.
 
 ```sh
-Tests/acceptance/run-all.sh /path/to/Build/Products/Release/AppleCleaner.app
+Tests/acceptance/run-all.sh /path/to/Build/Products/Release/PwareCleaner.app
 ```
 
 | Check | What it proves |
 | --- | --- |
-| `cli-orphans-keep-installed-apps.sh` | `applecleaner list-orphaned` reports no file named after the bundle identifier of an installed app |
-| `cli-uninstall-runs.sh` | `applecleaner uninstall` and `uninstall-all` run (checked with a path that does not exist, nothing is removed) |
-| `cli-output-has-no-diagnostics.sh` | `applecleaner list-orphaned` prints only its result on standard output, diagnostics go to standard error |
+| `cli-orphans-keep-installed-apps.sh` | `pwarecleaner list-orphaned` reports no file named after the bundle identifier of an installed app |
+| `cli-uninstall-runs.sh` | `pwarecleaner uninstall` and `uninstall-all` run (checked with a path that does not exist, nothing is removed) |
+| `cli-output-has-no-diagnostics.sh` | `pwarecleaner list-orphaned` prints only its result on standard output, diagnostics go to standard error |
 | `release-has-no-debug-entitlement.sh` | no executable of a Release build carries `com.apple.security.get-task-allow` |
 | `private-frameworks-are-weak-linked.sh` | the three private system frameworks are weak-linked, so the app can start without them |
 | `no-expiring-provisioning-profile.sh` | no bundle embeds a provisioning profile (7 days with a free account) and every app group starts with the team ID |
@@ -37,7 +37,7 @@ Tests/unit/run.sh helper     # one suite: lipo, helper, deeplink, orphans, migra
 | --- | --- |
 | `lipo` | thinning one universal binary: result, malformed tables, symbolic links |
 | `helper` | the root helper's path policy, its moves to and from the Trash (symbolic links, journal, overwrite, journal kept under the former name) and its bundle thinning |
-| `deeplink` | the `applecleaner://` links sent to the app keep paths that contain `&`, `#`, `?`, spaces or accents |
+| `deeplink` | the `pwarecleaner://` links sent to the app keep paths that contain `&`, `#`, `?`, spaces or accents |
 | `orphans` | the rules that keep out of the orphan list a publisher's folder and the files of apps with a short name |
 | `migration` | the settings and the delete history kept under the former name are taken over once, without overwriting |
 | `sentinel-swift6` | Sentinel compiles in the Swift 6 language mode (data races are compile errors there) |

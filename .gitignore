@@ -1,4 +1,4 @@
-# Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
+# Modified in the PwareCleaner fork of Pearcleaner (the git history shows the changes).
 # Xcode
 #
 # gitignore contributors: remember to update Global/Xcode.gitignore, Objective-C.gitignore & Swift.gitignore
@@ -92,6 +92,6 @@ iOSInjectionProject/
 .DS_Store
 Builds/Export
 .claude
-AppleCleaner/Resources/Localizable.xcstrings.bak
+PwareCleaner/Resources/Localizable.xcstrings.bak
 ## Local signing settings (personal team ID)
 Config/Local.xcconfig

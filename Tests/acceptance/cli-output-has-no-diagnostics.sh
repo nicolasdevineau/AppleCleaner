@@ -5,7 +5,7 @@
 #
 # Read-only: it only lists.
 #
-# usage: cli-output-has-no-diagnostics.sh /path/to/AppleCleaner.app
+# usage: cli-output-has-no-diagnostics.sh /path/to/PwareCleaner.app
 set -u
 . "$(dirname "$0")/lib.sh"
 require_app "${1:-}"

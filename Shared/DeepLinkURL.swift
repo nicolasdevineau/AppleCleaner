@@ -1,15 +1,15 @@
 //
 //  DeepLinkURL.swift
-//  AppleCleaner
+//  PwareCleaner
 //
-//  The applecleaner:// links that Sentinel, the Finder extension and the Services menu
+//  The pwarecleaner:// links that Sentinel, the Finder extension and the Services menu
 //  send to the app to show one application.
 //
 
 import Foundation
 
 enum DeepLinkURL {
-    static let scheme = "applecleaner"
+    static let scheme = "pwarecleaner"
 
     /// Link asking the app to show the application at `path`.
     /// URLComponents encodes the path as one query value, so a name that contains `&`, `#`

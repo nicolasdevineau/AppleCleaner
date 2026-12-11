@@ -1,5 +1,5 @@
 //
-//  DeepLinkTests: the applecleaner:// links that Sentinel, the Finder extension and the
+//  DeepLinkTests: the pwarecleaner:// links that Sentinel, the Finder extension and the
 //  Services menu send to the app (Shared/DeepLinkURL.swift).
 //
 
@@ -32,7 +32,7 @@ for path in awkwardPaths {
 
 do {
     let url = DeepLinkURL.openApp(path: "/Applications/Tom & Jerry.app", host: "com.example.App")
-    check(url?.scheme == "applecleaner", "the link uses the applecleaner scheme")
+    check(url?.scheme == "pwarecleaner", "the link uses the pwarecleaner scheme")
     check(url?.host == "com.example.App", "the link keeps the host it was given")
     let items = url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: true) }?.queryItems ?? []
     check(items.count == 1, "the link carries a single query item even when the path contains &")

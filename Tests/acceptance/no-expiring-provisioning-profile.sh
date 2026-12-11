@@ -4,7 +4,7 @@
 # unrestricted on macOS, which holds for an app group whose ID starts with the team ID
 # (an iOS-style "group." ID must be authorised by a profile).
 #
-# usage: no-expiring-provisioning-profile.sh /path/to/AppleCleaner.app
+# usage: no-expiring-provisioning-profile.sh /path/to/PwareCleaner.app
 set -u
 . "$(dirname "$0")/lib.sh"
 require_app "${1:-}"

@@ -6,7 +6,7 @@
 # No password is typed or read here: the second part only runs once the build no
 # longer contains the notification path, and a correct build refuses at once.
 #
-# usage: askpass-refuses-direct-call.sh /path/to/AppleCleaner.app
+# usage: askpass-refuses-direct-call.sh /path/to/PwareCleaner.app
 set -u
 . "$(dirname "$0")/lib.sh"
 require_app "${1:-}"
@@ -15,7 +15,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 # 1. Static: the notification names must be gone from the binary.
-if /usr/bin/strings -a "$BIN" | grep -q 'AppleCleaner\.passwordRe\(quest\|sponse\)'; then
+if /usr/bin/strings -a "$BIN" | grep -q 'PwareCleaner\.passwordRe\(quest\|sponse\)'; then
     fail "the binary still contains the password notification names"
 fi
 pass "no password notification name in the binary"

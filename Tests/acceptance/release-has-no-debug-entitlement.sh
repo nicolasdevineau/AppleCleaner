@@ -2,7 +2,7 @@
 # A Release build must not carry com.apple.security.get-task-allow: with it, another
 # process of the same user can attach to the app, its helper or its agents.
 #
-# usage: release-has-no-debug-entitlement.sh /path/to/AppleCleaner.app
+# usage: release-has-no-debug-entitlement.sh /path/to/PwareCleaner.app
 set -u
 . "$(dirname "$0")/lib.sh"
 require_app "${1:-}"
@@ -34,7 +34,7 @@ done < <(find "$APP/Contents" -type f -perm +111)
 
 [ "$checked" -ge 4 ] || fail "only $checked executables found (app, helper, Sentinel and FinderOpen expected)"
 [ "$unreadable" -eq 0 ] || fail "the entitlements of $unreadable of $checked executables could not be read (run outside a sandboxed shell)"
-# The app always has entitlements (its app group, see AppleCleaner.entitlements): proof that
+# The app always has entitlements (its app group, see PwareCleaner.entitlements): proof that
 # reading works. Not its application identifier: without a provisioning profile it has none.
 /usr/bin/codesign -d --entitlements - --xml "$BIN" 2>/dev/null | grep -q 'com.apple.security.application-groups' \
     || fail "the app's own entitlements could not be read (run outside a sandboxed shell)"
