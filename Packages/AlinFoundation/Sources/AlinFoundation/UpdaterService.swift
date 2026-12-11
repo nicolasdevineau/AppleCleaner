@@ -214,7 +214,9 @@ class UpdaterService: ObservableObject {
     //   3. verifies its code signature strictly: same bundle identifier, Apple-issued
     //      certificate, same Team ID as the running app,
     //   4. only then swaps it in with FileManager.replaceItemAt (the old app is kept if that fails),
-    //      falling back to an admin copy of the *verified* bundle only when permissions require it.
+    //      falling back, only when permissions require it, to an admin script that copies the
+    //      bundle, makes the copy root-owned and checks its signature again before the swap
+    //      (see adminInstallCommand).
     // A running app with no Team ID (ad-hoc / unsigned build) refuses to self-update.
 
     enum SecureUpdateError: Error, CustomStringConvertible {
@@ -273,11 +275,9 @@ class UpdaterService: ObservableObject {
                                                           backupItemName: nil, options: [])
             } catch {
                 printOS("Updater: replace without privileges failed (\(error)), asking for admin rights", category: LogCategory.updater)
-                // Only the verified, staged bundle is ever copied with admin rights.
-                let src = Self.shellQuoted(newAppURL.path)
-                let dst = Self.shellQuoted(installedURL.path)
-                let tmp = Self.shellQuoted(installedURL.path + ".updating")
-                let command = "/usr/bin/ditto \(src) \(tmp) && /bin/rm -rf \(dst) && /bin/mv \(tmp) \(dst)"
+                let command = Self.adminInstallCommand(stagedApp: newAppURL.path,
+                                                       installedApp: installedURL.path,
+                                                       requirement: try Self.updateRequirement())
                 let (success, output) = runOSACommand(command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))
                 guard success else {
                     printOS("Updater OSA failed: \(output ?? "")", category: LogCategory.updater)
@@ -337,12 +337,37 @@ class UpdaterService: ObservableObject {
         return team
     }
 
-    private static func verifySignature(of appURL: URL) throws {
+    /// What an update must be: same bundle identifier, Apple-issued certificate, same team
+    /// as the running app.
+    private static func updateRequirement() throws -> String {
         guard let team = runningTeamIdentifier() else { throw SecureUpdateError.missingTeamIdentifier }
         guard let bundleID = Bundle.main.bundleIdentifier else {
             throw SecureUpdateError.unexpectedArchiveContent("running app has no bundle identifier")
         }
-        let requirementText = "identifier \"\(bundleID)\" and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+        return "identifier \"\(bundleID)\" and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+    }
+
+    /// Root script of the fallback used when the app cannot be replaced without privileges.
+    ///
+    /// The staging folder belongs to the user, so its content can change after the check made
+    /// by this process. The script therefore copies the bundle next to the installed app,
+    /// gives the copy to root so that nothing else can alter it, checks the signature of
+    /// that copy against the same requirement, and only then swaps it in. The new app gets
+    /// the owner and group of the app it replaces.
+    static func adminInstallCommand(stagedApp: String, installedApp: String, requirement: String) -> String {
+        let src = shellQuoted(stagedApp)
+        let dst = shellQuoted(installedApp)
+        let tmp = shellQuoted(installedApp + ".updating")
+        let req = shellQuoted(requirement)
+        return "OWNER=$(/usr/bin/stat -f %u:%g \(dst)) && /bin/rm -rf \(tmp) && /usr/bin/ditto \(src) \(tmp)"
+            + " && /usr/sbin/chown -R 0:0 \(tmp)"
+            + " && /usr/bin/codesign --verify --deep --strict -R=\(req) \(tmp)"
+            + " && /bin/rm -rf \(dst) && /bin/mv \(tmp) \(dst) && /usr/sbin/chown -R \"$OWNER\" \(dst)"
+            + " || { /bin/rm -rf \(tmp) ; exit 1 ; }"
+    }
+
+    private static func verifySignature(of appURL: URL) throws {
+        let requirementText = try updateRequirement()
 
         var requirement: SecRequirement?
         var status = SecRequirementCreateWithString(requirementText as CFString, [], &requirement)
