@@ -942,13 +942,130 @@ struct UserContentWarningBadge: View {
 }
 
 
+// MARK: - Last activity of orphaned items ("safe to delete")
+/// Facts gathered from file system dates, used to tell whether an orphaned item has been
+/// left untouched for a while. Nothing here is a guess: if a date cannot be read, the item
+/// is reported as incomplete and is never marked safe.
+struct ActivityInfo: Hashable {
+    /// Most recent creation, modification (or read, see `includesReads`) date found in the item.
+    let lastActivity: Date?
+    /// True when every file and folder inside the item could be examined.
+    let complete: Bool
+    /// True when last-read dates were taken into account (the volume records every read).
+    let includesReads: Bool
+}
+
+/// UserDefaults key and default for the "safe to delete" threshold, in days.
+let safeOrphanDaysKey = "settings.orphans.safeAfterDays"
+let safeOrphanDaysDefault = 90
+let safeOrphanDayChoices = [30, 90, 180, 365]
+
+/// Whether the volume holding `url` updates the last-read date on every read (APFS
+/// "strictatime"). Without it, macOS only updates that date when it is older than the last
+/// modification, so most reads leave no trace and cannot be relied on.
+func volumeRecordsEveryRead(_ url: URL) -> Bool {
+    var info = statfs()
+    guard statfs(url.path, &info) == 0 else { return false }
+    let flags = UInt32(truncatingIfNeeded: info.f_flags)
+    let noAccessTime = UInt32(truncatingIfNeeded: MNT_NOATIME)
+    let strictAccessTime = UInt32(truncatingIfNeeded: MNT_STRICTATIME)
+    return flags & noAccessTime == 0 && flags & strictAccessTime != 0
+}
+
+/// Size (same logic as `totalSizeOnDisk`) and last activity of an item, in a single pass.
+/// Folder last-read dates are ignored: listing a folder, as this scan does, counts as a read.
+func sizeAndActivity(for url: URL) -> (size: Int64, activity: ActivityInfo) {
+    let fileManager = FileManager.default
+    let useReads = volumeRecordsEveryRead(url)
+    let keys: [URLResourceKey] = [.fileSizeKey, .isDirectoryKey, .contentModificationDateKey, .creationDateKey, .contentAccessDateKey]
+    var size: Int64 = 0
+    var latest: Date?
+    var complete = true
+
+    func note(_ values: URLResourceValues?) {
+        guard let values else { complete = false; return }
+        var dates = [values.contentModificationDate, values.creationDate]
+        if useReads && values.isDirectory != true {
+            dates.append(values.contentAccessDate)
+        }
+        if values.contentModificationDate == nil { complete = false }
+        for case let date? in dates where latest == nil || date > latest! {
+            latest = date
+        }
+    }
+
+    var isDirectory: ObjCBool = false
+    guard fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory) else {
+        return (0, ActivityInfo(lastActivity: nil, complete: false, includesReads: useReads))
+    }
+
+    note(try? url.resourceValues(forKeys: Set(keys)))
+
+    if isDirectory.boolValue {
+        if let enumerator = fileManager.enumerator(at: url, includingPropertiesForKeys: keys, errorHandler: { _, _ in
+            complete = false
+            return true
+        }) {
+            for case let fileURL as URL in enumerator {
+                let values = try? fileURL.resourceValues(forKeys: Set(keys))
+                if let fileSize = values?.fileSize {
+                    size += Int64(fileSize)
+                }
+                note(values)
+            }
+        } else {
+            complete = false
+        }
+    } else if let fileSize = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize {
+        size = Int64(fileSize)
+    }
+
+    return (size, ActivityInfo(lastActivity: latest, complete: complete, includesReads: useReads))
+}
+
+/// An orphaned item is "safe to delete" when it was examined completely, is not personal or
+/// shared data (see `needsExplicitSelection`), and shows no activity for `days` days.
+func isSafeOrphan(_ url: URL, info: ActivityInfo?, days: Int, now: Date = Date()) -> Bool {
+    guard let info, info.complete, let last = info.lastActivity, !needsExplicitSelection(url) else {
+        return false
+    }
+    return last <= now.addingTimeInterval(-Double(days) * 86_400)
+}
+
+/// Green badge shown next to orphaned items that are safe to delete.
+struct SafeOrphanBadge: View {
+    let path: URL
+    let info: ActivityInfo?
+    @AppStorage(safeOrphanDaysKey) private var safeDays: Int = safeOrphanDaysDefault
+
+    var body: some View {
+        if isSafeOrphan(path, info: info, days: safeDays), let info, let last = info.lastActivity {
+            Label("Safe to delete", systemImage: "checkmark.seal.fill")
+                .labelStyle(.iconOnly)
+                .foregroundStyle(.green)
+                .help(helpText(info: info, last: last))
+        }
+    }
+
+    private func helpText(info: ActivityInfo, last: Date) -> String {
+        let days = Calendar.current.dateComponents([.day], from: last, to: Date()).day ?? 0
+        let date = last.formatted(date: .abbreviated, time: .omitted)
+        var text = String(localized: "No activity for \(days) days (last on \(date)).")
+        if !info.includesReads {
+            text += "\n" + String(localized: "Based on modification dates only: this disk does not record every read.")
+        }
+        return text
+    }
+}
+
+
 // MARK: - Trash errors and Full Disk Access
 /// Text of the "trash error" banner. macOS protects app data folders (Containers, Group
 /// Containers…) even from root: only an app with Full Disk Access may move them.
 func trashErrorMessage() -> String {
-    var text = "A trash error has occurred, please open the debug window(⌘+D) to see what went wrong or try again"
+    var text = String(localized: "A trash error has occurred, please open the debug window(⌘+D) to see what went wrong or try again")
     if PermissionManager.shared.results?.fullDiskAccess == false {
-        text += "\n\nAppleCleaner does not have Full Disk Access: macOS blocks moving app data folders (such as ~/Library/Containers) without it. Grant it in System Settings > Privacy & Security > Full Disk Access, then relaunch AppleCleaner."
+        text += "\n\n" + String(localized: "AppleCleaner does not have Full Disk Access: macOS blocks moving app data folders (such as ~/Library/Containers) without it. Grant it in System Settings > Privacy & Security > Full Disk Access, then relaunch AppleCleaner.")
     }
     return text
 }

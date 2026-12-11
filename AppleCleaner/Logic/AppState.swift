@@ -555,6 +555,7 @@ struct ZombieFile: Identifiable, Equatable, Hashable {
     let id: UUID
     var fileSize: [URL: Int64]  // Logical file sizes (matches Finder)
     var fileIcon: [URL: NSImage?]
+    var activity: [URL: ActivityInfo] = [:]  // Last activity, used for the "safe to delete" badge
     var totalSize: Int64 {
         return fileSize.values.reduce(0, +)
     }
