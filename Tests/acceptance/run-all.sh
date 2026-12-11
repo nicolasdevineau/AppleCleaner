@@ -1,0 +1,18 @@
+#!/bin/bash
+# Runs every acceptance check against a built app and reports each result.
+# usage: run-all.sh /path/to/AppleCleaner.app   (a Release build, for the entitlement check)
+set -u
+DIR="$(cd "$(dirname "$0")" && pwd)"
+[ -n "${1:-}" ] || { echo "usage: $0 /path/to/AppleCleaner.app" >&2; exit 2; }
+failed=0
+for check in \
+    cli-orphans-keep-installed-apps.sh \
+    release-has-no-debug-entitlement.sh \
+    askpass-refuses-direct-call.sh
+do
+    echo "== $check"
+    "$DIR/$check" "$1" || failed=$((failed + 1))
+done
+echo
+if [ "$failed" -eq 0 ]; then echo "All checks passed."; else echo "$failed check(s) failed."; fi
+exit "$failed"
