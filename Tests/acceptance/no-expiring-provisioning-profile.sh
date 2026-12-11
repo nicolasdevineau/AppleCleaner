@@ -28,7 +28,7 @@ while IFS= read -r bundle; do
             *) echo "app group not prefixed by the team ID ($team) in $bundle: $group" >&2; bad=$((bad + 1)) ;;
         esac
     done
-done < <(printf '%s\n' "$APP"; find "$APP/Contents" -name '*.appex' -o -name '*.app' -mindepth 1 2>/dev/null)
+done < <(printf '%s\n' "$APP"; find "$APP/Contents" -mindepth 1 \( -name '*.appex' -o -name '*.app' \) 2>/dev/null)
 
 [ "$checked" -ge 1 ] || fail "no signature could be read (run outside a sandboxed shell)"
 [ "$bad" -eq 0 ] || fail "$bad item(s) would tie the app to a provisioning profile"
