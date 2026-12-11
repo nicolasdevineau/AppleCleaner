@@ -41,7 +41,7 @@ Tests/unit/run.sh helper     # one suite: lipo, helper, deeplink, orphans, migra
 | `orphans` | the rules that keep out of the orphan list a publisher's folder and the files of apps with a short name |
 | `migration` | the settings and the delete history kept under the former name are taken over once, without overwriting |
 | `sentinel-swift6` | Sentinel compiles in the Swift 6 language mode (data races are compile errors there) |
-| `branding` | no file name or text uses the former name and the icon has no apple (Apple's trademark guidelines, item 3) |
+| `branding` | no file name or text uses the former name, the icon has no apple (Apple's trademark guidelines, item 3), and Pearcleaner is named only in the credits |
 
 
 ## Automatic runs (`.github/workflows/checks.yml`)
