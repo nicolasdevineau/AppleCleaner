@@ -166,7 +166,7 @@ class ReversePathsSearcher {
                 await processItemStreaming(scannedItemName, scannedItemURL: scannedItemURL, batch: &batch, batchSize: batchSize)
             }
         } catch {
-            printOS("Error processing location: \(location), error: \(error)")
+            logOS("Error processing location: \(location), error: \(error)")
         }
     }
 
@@ -256,7 +256,7 @@ class ReversePathsSearcher {
                 processItem(scannedItemName, scannedItemURL: scannedItemURL)
             }
         } catch {
-            printOS("Error processing location: \(location), error: \(error)")
+            logOS("Error processing location: \(location), error: \(error)")
         }
     }
 

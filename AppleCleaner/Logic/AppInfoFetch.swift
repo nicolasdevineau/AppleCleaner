@@ -492,7 +492,7 @@ class AppInfoFetcher {
             let fullPath = wrapperURL.appendingPathComponent(firstAppFile.lastPathComponent)
             return getAppInfo(atPath: fullPath, wrapped: true, dates: dates)
         } catch {
-            printOS("Error reading contents of 'Wrapper' directory: \(error.localizedDescription)\n\(wrapperURL)")
+            logOS("Error reading contents of 'Wrapper' directory: \(error.localizedDescription)\n\(wrapperURL)")
             return nil
         }
     }
@@ -634,7 +634,7 @@ class SteamAppInfoFetcher {
                 }
             }
         } catch {
-            printOS("Error searching for app bundle in \(directory): \(error)")
+            logOS("Error searching for app bundle in \(directory): \(error)")
         }
         
         return nil

@@ -455,7 +455,7 @@ class HomebrewManager: ObservableObject {
             latestBrewVersion = result.latest
             updateAvailable = result.updateAvailable
         } catch {
-            printOS("Error checking for brew update: \(error)")
+            logOS("Error checking for brew update: \(error)")
         }
     }
 
@@ -471,7 +471,7 @@ class HomebrewManager: ObservableObject {
         do {
             analyticsEnabled = try await HomebrewController.shared.getAnalyticsStatus()
         } catch {
-            printOS("Error checking analytics status: \(error)")
+            logOS("Error checking analytics status: \(error)")
         }
     }
 

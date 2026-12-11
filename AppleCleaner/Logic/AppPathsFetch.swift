@@ -176,7 +176,7 @@ class AppPathFinder {
                     }
                 }
             } catch {
-                printOS("Error accessing Containers directory: \(error)")
+                logOS("Error accessing Containers directory: \(error)")
             }
         }
         return containers
@@ -462,7 +462,7 @@ class AppPathFinder {
                 return gameId?.isEmpty == false ? gameId : nil
             }
         } catch {
-            printOS("Error reading run.sh file: \(error)")
+            logOS("Error reading run.sh file: \(error)")
         }
         
         return nil

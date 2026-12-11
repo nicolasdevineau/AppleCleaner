@@ -16,9 +16,21 @@ import CoreImage
 
 public func printOS(_ items: Any..., separator: String = " ", category: String = LogCategory.general, logType: OSLogType = .error) {
     let message = items.map { "\($0)" }.joined(separator: separator)
+    recordLog(message, category: category, logType: logType)
+    Swift.print(message)
+}
+
+/// Same as `printOS` for diagnostics: the message goes to the log and to standard error,
+/// so that it does not land between the lines a command prints as its result.
+public func logOS(_ items: Any..., separator: String = " ", category: String = LogCategory.general, logType: OSLogType = .error) {
+    let message = items.map { "\($0)" }.joined(separator: separator)
+    recordLog(message, category: category, logType: logType)
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+}
+
+private func recordLog(_ message: String, category: String, logType: OSLogType) {
     let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.alienator88.fallback", category: category)
     logger.log(level: logType, "\(message, privacy: .public)")
-    Swift.print(message)
     // Store the log message in memory (LogStorage.shared always exists)
     let formatter = DateFormatter()
     formatter.dateFormat = "[MMM d, h:mm:ss a]"

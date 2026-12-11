@@ -415,7 +415,7 @@ func listAppSupportDirectories() -> [String] {
             return directoryName
         }
     } catch {
-        printOS("Error listing AppSupport directories: \(error.localizedDescription)")
+        logOS("Error listing AppSupport directories: \(error.localizedDescription)")
         return []
     }
 }
@@ -534,7 +534,7 @@ extension URL {
                 return isLocked
             }
         } catch {
-            printOS("Error checking lock status for \(self.path): \(error)")
+            logOS("Error checking lock status for \(self.path): \(error)")
         }
         return false
     }
@@ -894,7 +894,7 @@ private func buildCaskLookupTable() -> [String: CaskMetadata] {
 
     // Safety check
     guard fileManager.fileExists(atPath: caskroomPath) else {
-        printOS("Caskroom not found at: \(caskroomPath)")
+        logOS("Caskroom not found at: \(caskroomPath)")
         return [:]
     }
 
@@ -905,8 +905,12 @@ private func buildCaskLookupTable() -> [String: CaskMetadata] {
     var globResult = glob_t()
     defer { globfree(&globResult) }
 
-    guard glob(globPattern, 0, nil, &globResult) == 0 else {
-        printOS("Glob pattern failed: \(globPattern)")
+    let globStatus = glob(globPattern, 0, nil, &globResult)
+    guard globStatus == 0 else {
+        // No cask installed is not an error: only report a real failure.
+        if globStatus != GLOB_NOMATCH {
+            logOS("Glob pattern failed: \(globPattern)")
+        }
         return [:]
     }
 

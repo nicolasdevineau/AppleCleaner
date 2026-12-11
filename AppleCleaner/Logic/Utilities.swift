@@ -491,7 +491,7 @@ func showLocalized(url: URL) -> String {
             return localizedName
         }
     } catch {
-        printOS("Error retrieving localized name: \(error)")
+        logOS("Error retrieving localized name: \(error)")
     }
     // Return the last path component as a fallback
     return url.lastPathComponent
@@ -503,7 +503,7 @@ extension URL {
             let resourceValues = try self.resourceValues(forKeys: [.localizedNameKey])
             return resourceValues.localizedName?.replacingOccurrences(of: ".app", with: "") ?? self.lastPathComponent.replacingOccurrences(of: ".app", with: "")
         } catch {
-            printOS("Error getting localized name: \(error)")
+            logOS("Error getting localized name: \(error)")
             return self.lastPathComponent.replacingOccurrences(of: ".app", with: "")
         }
     }
@@ -516,7 +516,7 @@ extension String {
             let resourceValues = try url.resourceValues(forKeys: [.localizedNameKey])
             return resourceValues.localizedName?.replacingOccurrences(of: ".app", with: "") ?? self
         } catch {
-            printOS("Error getting localized name: \(error)")
+            logOS("Error getting localized name: \(error)")
             return self
         }
     }
@@ -588,7 +588,7 @@ extension URL {
                 }
             }
         } catch {
-            printOS("Error accessing the Containers directory: \(error)")
+            logOS("Error accessing the Containers directory: \(error)")
         }
 
         // Return nil if no matching UUID is found.
