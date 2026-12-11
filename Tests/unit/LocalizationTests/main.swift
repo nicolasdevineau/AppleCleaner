@@ -34,12 +34,14 @@ func translations(_ catalog: [String: Any]?, _ key: String) -> [String: String] 
     return result
 }
 
-// The languages of the app: every language used in its main string catalog.
+// The languages of the app: every language used in its main string catalog, besides English.
 let appCatalog = json("PwareCleaner/Resources/Localizable.xcstrings")
 var appLanguages = Set<String>()
 for case let entry as [String: Any] in (appCatalog?["strings"] as? [String: Any] ?? [:]).values {
     appLanguages.formUnion((entry["localizations"] as? [String: Any] ?? [:]).keys)
 }
+// The source language is the key itself: a catalog needs no entry for it.
+appLanguages.remove(appCatalog?["sourceLanguage"] as? String ?? "en")
 check(appLanguages.count >= 19, "the app's catalog has its 19 languages (found \(appLanguages.count))")
 
 // 1. Services menu: macOS looks up the NSMenuItem default title in ServicesMenu.strings
