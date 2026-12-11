@@ -3,7 +3,7 @@
 AppleCleaner — fork de Pearcleaner (https://github.com/alienator88/Pearcleaner) par alienator88, sous licence Apache 2.0 avec Commons Clause (voir [LICENSE.md](LICENSE.md)).
 
 <p align="center">
-   <img src="https://github.com/user-attachments/assets/62cd5fcb-92d3-4d3a-9664-161a7deabd46" align="center" width="160" height="160" />
+   <img src="AppleCleaner%20Resources/apple.svg" align="center" width="160" height="160" alt="AppleCleaner icon" />
 </p>
 
 A free, source-available Mac app cleaner. AppleCleaner is a personal fork that keeps the original app working on current macOS releases, with updated dependencies and security fixes. All credit for the original app goes to its author, alienator88 (Alin Lupascu).
@@ -40,6 +40,8 @@ A free, source-available Mac app cleaner. AppleCleaner is a personal fork that k
 
 ## Screenshots
 
+These screenshots come from the original app, Pearcleaner. AppleCleaner keeps the same interface, with its own name and icon.
+
 <img src="https://github.com/user-attachments/assets/5095d30c-3665-4b24-bf00-756baac59026" align="left" width="400" />
 <img src="https://github.com/user-attachments/assets/e9841914-613e-4206-b0bd-07963bf27507" align="center" width="400" />
 <p></p>
@@ -52,14 +54,15 @@ A free, source-available Mac app cleaner. AppleCleaner is a personal fork that k
 > - Full Disk permission to search for files
 > - Privileged Helper to perform actions on system folders
 
-| macOS Version | Codename | Supported |
-|---------------|----------|-----------|
-| 13.x          | Ventura  | ✅        |
-| 14.x          | Sonoma   | ✅        |
-| 15.x          | Sequoia  | ✅        |
-| 26.x          | Tahoe    | ✅        |
-| 27.x          | Golden Gate | ✅ (tested on 27.3) |
-> Versions prior to macOS 14.0 are not supported due to missing Swift/SwiftUI APIs required by the app.
+| macOS Version | Codename | Status |
+|---------------|----------|--------|
+| 13.x and earlier | Ventura | Not supported |
+| 14.x          | Sonoma   | Minimum version of the build, not tested with this fork |
+| 15.x          | Sequoia  | Not tested with this fork |
+| 26.x          | Tahoe    | Not tested with this fork |
+| 27.x          | Golden Gate | ✅ Tested on 27.3 |
+
+> The app is built for macOS 14.0 or later. This fork has only been run on macOS 27.3.
 
 ## Building from source
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (ignored by git) and set `DEVELOPMENT_TEAM` to your own Apple team ID.
