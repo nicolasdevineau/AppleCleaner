@@ -17,6 +17,7 @@ Tests/acceptance/run-all.sh /path/to/Build/Products/Release/AppleCleaner.app
 | `cli-output-has-no-diagnostics.sh` | `applecleaner list-orphaned` prints only its result on standard output, diagnostics go to standard error |
 | `release-has-no-debug-entitlement.sh` | no executable of a Release build carries `com.apple.security.get-task-allow` |
 | `private-frameworks-are-weak-linked.sh` | the three private system frameworks are weak-linked, so the app can start without them |
+| `no-expiring-provisioning-profile.sh` | no bundle embeds a provisioning profile (7 days with a free account) and every app group starts with the team ID |
 | `askpass-refuses-direct-call.sh` | the hidden `ask-password` subcommand only answers to `/usr/bin/sudo`, and the password notification path is gone |
 
 Each script exits 0 when the check passes and prints the reason when it fails.

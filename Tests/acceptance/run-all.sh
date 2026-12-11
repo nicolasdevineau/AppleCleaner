@@ -11,6 +11,7 @@ for check in \
     cli-output-has-no-diagnostics.sh \
     release-has-no-debug-entitlement.sh \
     private-frameworks-are-weak-linked.sh \
+    no-expiring-provisioning-profile.sh \
     askpass-refuses-direct-call.sh
 do
     echo "== $check"
