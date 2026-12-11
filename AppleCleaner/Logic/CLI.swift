@@ -148,7 +148,9 @@ struct PearCLI: ParsableCommand {
         @Argument(help: "Path to the application")
         var path: String
 
-        func run() async throws {
+        // Not async: the commands are run synchronously (see handleLaunchMode), and an async
+        // run() is never called there, the command only printed its help.
+        func run() throws {
             // Convert the provided string path to a URL
             let url = URL(fileURLWithPath: path)
 
@@ -159,7 +161,7 @@ struct PearCLI: ParsableCommand {
             }
 
             // Kill app before deletion
-            await killApp(appId: appInfo.bundleIdentifier)
+            terminateRunningApps(bundleIdentifier: appInfo.bundleIdentifier)
 
             let success = moveFilesToTrashCLI(at: [appInfo.path])
 
@@ -182,7 +184,9 @@ struct PearCLI: ParsableCommand {
         @Argument(help: "Path to the application")
         var path: String
 
-        func run() async throws {
+        // Not async: the commands are run synchronously (see handleLaunchMode), and an async
+        // run() is never called there, the command only printed its help.
+        func run() throws {
             // Convert the provided string path to a URL
             let url = URL(fileURLWithPath: path)
 
@@ -215,7 +219,7 @@ struct PearCLI: ParsableCommand {
             }
 
             // Kill app before deletion
-            await killApp(appId: appInfo.bundleIdentifier)
+            terminateRunningApps(bundleIdentifier: appInfo.bundleIdentifier)
 
             let skipped = foundPaths.filter { needsExplicitSelection($0) }
             for file in skipped {

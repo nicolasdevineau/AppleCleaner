@@ -358,9 +358,14 @@ func thinAppBundleArchitecture(at appBundlePath: URL, of arch: Arch, multi: Bool
 
 // Check if app is running before deleting app files
 func killApp(appId: String) async {
+    terminateRunningApps(bundleIdentifier: appId)
+}
+
+/// Asks every running instance of an app to quit. Synchronous, for the command line.
+func terminateRunningApps(bundleIdentifier: String) {
     let runningApps = NSWorkspace.shared.runningApplications
     for app in runningApps {
-        if app.bundleIdentifier == appId {
+        if app.bundleIdentifier == bundleIdentifier {
             app.terminate()
         }
     }

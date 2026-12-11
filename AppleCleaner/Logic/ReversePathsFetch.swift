@@ -37,8 +37,17 @@ class ReversePathsSearcher {
         let formattedEntitlements: [String]
     }
 
+    /// Installed apps as the search sees them: the app list, plus the apps that are only
+    /// linked into the app folders. The list leaves symbolic links out, but those apps are
+    /// installed and their files are not orphans.
+    private lazy var installedApps: [AppInfo] = {
+        let listed = Set(sortedApps.map { $0.path.resolvingSymlinksInPath().path })
+        let linked = appsInstalledThroughSymlinks(in: fsm.folderPaths).filter { !listed.contains($0.path.path) }
+        return sortedApps + linked
+    }()
+
     private lazy var cachedAppIdentifiers: [CachedAppIdentifiers] = {
-        sortedApps.map { app in
+        installedApps.map { app in
             CachedAppIdentifiers(
                 formattedBundleId: app.bundleIdentifier.pearFormat(),
                 formattedAppName: app.appName.pearFormat(),
@@ -55,7 +64,7 @@ class ReversePathsSearcher {
     private lazy var installedGroupInfo: (groups: Set<String>, teams: Set<String>) = {
         var groups = Set<String>()
         var teams = Set<String>()
-        for app in sortedApps {
+        for app in installedApps {
             let info = appGroupsAndTeam(for: app.path.path)
             groups.formUnion(info.groups.map { $0.lowercased() })
             if let team = info.team ?? app.teamIdentifier, !team.isEmpty { teams.insert(team.uppercased()) }
@@ -362,4 +371,38 @@ class ReversePathsSearcher {
 
 }
 
+/// Apps that are only present in the app folders as symbolic links, for example
+/// "/Applications/Client Riot.app" -> "/Users/Shared/Riot Games/Riot Client.app".
+/// Returns the info of the apps the links point to.
+func appsInstalledThroughSymlinks(in folderPaths: [String]) -> [AppInfo] {
+    let fileManager = FileManager.default
+    var found: [AppInfo] = []
+    var seenTargets = Set<String>()
 
+    func scan(_ directory: URL) {
+        guard let entries = try? fileManager.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
+            options: []) else { return }
+
+        for entry in entries {
+            let values = try? entry.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            if values?.isSymbolicLink == true {
+                guard entry.pathExtension == "app" else { continue }
+                let target = entry.resolvingSymlinksInPath()
+                guard target.pathExtension == "app",
+                      seenTargets.insert(target.path).inserted,
+                      let appInfo = AppInfoFetcher.getAppInfo(atPath: target) else { continue }
+                found.append(appInfo)
+            } else if values?.isDirectory == true, entry.pathExtension != "app" {
+                // Same folders as the app list: subfolders are searched, bundles are not opened
+                scan(entry)
+            }
+        }
+    }
+
+    for path in folderPaths where fileManager.fileExists(atPath: path) {
+        scan(URL(fileURLWithPath: path))
+    }
+    return found
+}
