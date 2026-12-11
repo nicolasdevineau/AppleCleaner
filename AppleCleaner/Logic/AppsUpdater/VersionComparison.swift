@@ -6,6 +6,7 @@
 //
 //  Based on Sparkle Framework's version comparison algorithm
 //  License: MIT
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation

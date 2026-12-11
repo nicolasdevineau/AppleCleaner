@@ -3,6 +3,7 @@
 //  AppleCleaner
 //
 //  Reusable adoption UI content shared between AdoptionSheetView and UpdateDetailView
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import SwiftUI

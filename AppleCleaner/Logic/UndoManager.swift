@@ -3,6 +3,7 @@
 //  AppleCleaner
 //
 //  Created by Alin Lupascu on 2/24/25.
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation

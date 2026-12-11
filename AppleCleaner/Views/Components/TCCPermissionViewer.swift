@@ -3,6 +3,7 @@
 //  AppleCleaner
 //
 //  Sheet view for displaying TCC (privacy) permissions for an application
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import SwiftUI

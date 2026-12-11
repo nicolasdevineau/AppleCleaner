@@ -3,6 +3,7 @@
 //  AppleCleaner
 //
 //  SQLite3 query helper for TCC (Transparency, Consent, and Control) databases
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation

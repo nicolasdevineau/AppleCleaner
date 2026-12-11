@@ -3,6 +3,7 @@
 //  AppleCleaner
 //
 //  Created by Claude on 10/20/25.
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import SwiftUI

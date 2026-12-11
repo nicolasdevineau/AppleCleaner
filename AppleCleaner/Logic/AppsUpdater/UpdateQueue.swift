@@ -4,6 +4,7 @@
 //
 //  Manages concurrent Sparkle update operations with proper queuing to prevent conflicts.
 //  Limits concurrent operations to prevent Sparkle framework internal lock contention.
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation

@@ -3,6 +3,7 @@
 //  AppleCleaner
 //
 //  TCC (Transparency, Consent, and Control) data models for privacy permissions
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation

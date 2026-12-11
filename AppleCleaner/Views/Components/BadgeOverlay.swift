@@ -4,6 +4,7 @@
 //
 //  Unified overlay component for all toolbar badge notifications
 //  Created by Alin Lupascu on 10/23/25.
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import SwiftUI

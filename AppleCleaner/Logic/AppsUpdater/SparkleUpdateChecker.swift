@@ -5,6 +5,7 @@
 //  Created by Alin Lupascu on 10/28/25.
 //
 //  Simplified Sparkle update checker using SPUUpdater directly
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation

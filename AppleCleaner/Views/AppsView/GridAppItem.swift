@@ -3,6 +3,7 @@
 //  AppleCleaner
 //
 //  Created for grid layout mode
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import AlinFoundation

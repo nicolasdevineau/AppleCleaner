@@ -4,6 +4,7 @@
 //
 //  Operation subclass that blocks until Sparkle update completes using DispatchSemaphore.
 //  Prevents concurrent Sparkle updates from conflicting with each other.
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation

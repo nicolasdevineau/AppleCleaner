@@ -4,6 +4,7 @@
 //
 //  Custom SPUUserDriver for programmatically controlling Sparkle updates.
 //  Allows AppleCleaner to download and install updates for third-party Sparkle apps directly.
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation

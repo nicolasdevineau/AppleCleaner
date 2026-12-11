@@ -4,6 +4,7 @@
 //
 //  Manages sudo password caching in macOS Keychain with time-based expiry
 //  Created by Alin Lupascu on 11/10/24.
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation

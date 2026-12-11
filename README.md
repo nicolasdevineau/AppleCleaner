@@ -79,6 +79,9 @@ Translations come from the original project's contributors. See the original dis
 > [!IMPORTANT]
 > AppleCleaner, like the original project, is licensed under Apache 2.0 with [Commons Clause](https://commonsclause.com/). You can use, modify and share the source, but any form of monetization of the app or of modified versions is prohibited. See [LICENSE.md](LICENSE.md).
 
+### Changes made in this fork
+Each source file of Pearcleaner changed by this fork carries the line "Modified in the AppleCleaner fork of Pearcleaner". Files that cannot hold a comment (the Xcode project and schemes, property lists, entitlements, string catalogs, JSON files, this README and the issue templates) were changed too. For any file, `git log -- <file>` shows what changed since the fork.
+
 ## Thanks
 - [alienator88](https://github.com/alienator88) for creating the original app, [Pearcleaner](https://github.com/alienator88/Pearcleaner). You can support the original author through [GitHub Sponsors](https://github.com/sponsors/alienator88).
 - The original project thanks [Freemacsoft's AppCleaner](https://freemacsoft.net/appcleaner/) and [Sun Knudsen's app-cleaner script](https://github.com/sunknudsen/guides/tree/main/archive/how-to-clean-uninstall-macos-apps-using-appcleaner-open-source-alternative) for the inspiration.

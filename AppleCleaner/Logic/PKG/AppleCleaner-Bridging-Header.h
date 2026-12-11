@@ -3,6 +3,7 @@
 //  AppleCleaner
 //
 //  Use this file to import Objective-C headers for Swift.
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 #import <Foundation/Foundation.h>

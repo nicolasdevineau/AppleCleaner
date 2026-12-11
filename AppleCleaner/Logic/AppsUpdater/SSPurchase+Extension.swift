@@ -4,6 +4,7 @@
 //
 //  Created by Alin Lupascu on 10/13/25.
 //  Based on mas-cli implementation
+//  Modified in the AppleCleaner fork of Pearcleaner (the git history shows the changes).
 //
 
 import Foundation
