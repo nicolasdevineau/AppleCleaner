@@ -223,7 +223,7 @@ struct HistoryRecordRow: View {
 
                 // File count
                 HStack {
-                    Text("\(record.fileCount) file\(record.fileCount == 1 ? "" : "s")")
+                    Text("\(record.fileCount) files")
                         .font(.caption)
                         .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
 

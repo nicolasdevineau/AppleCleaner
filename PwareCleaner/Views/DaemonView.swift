@@ -7,7 +7,13 @@
 //
 
 import SwiftUI
+import ServiceManagement
+import os
 import AlinFoundation
+
+/// launchd label -> state found by `launchctl list`, and the listing it came from
+/// ("user": run as the user; "system": run as root by the helper).
+typealias RuntimeStatusMap = [String: (pid: String?, status: String, isLoaded: Bool, context: String)]
 
 struct LaunchItem: Identifiable, Hashable, Equatable {
     let id = UUID()
@@ -19,12 +25,26 @@ struct LaunchItem: Identifiable, Hashable, Equatable {
     let type: LaunchItemType
     let bundlePath: String?
     let embeddedPlistPaths: [String] // Additional embedded plist locations
-    
+    /// Set when the app, program or file that the service needs is gone (see OrphanedServices).
+    var orphanReason: OrphanedServices.Reason? = nil
+    /// Registered by an app through SMAppService (Service Management).
+    var isSubmittedByServiceManagement: Bool = false
+
+    var isOrphaned: Bool { orphanReason != nil }
+
     enum LaunchItemType: String, CaseIterable {
         case agent = "Launch Agent"
         case daemon = "Launch Daemon"
         case service = "XPC Service"
-        
+
+        var title: String {
+            switch self {
+            case .agent: return String(localized: "Launch Agent")
+            case .daemon: return String(localized: "Launch Daemon")
+            case .service: return String(localized: "XPC Service")
+            }
+        }
+
         var systemImage: String {
             switch self {
             case .agent: return "person.circle"
@@ -44,6 +64,7 @@ struct DaemonView: View {
     @State private var lastRefreshDate: Date?
     @State private var selectedFilter: LaunchItemFilter = .all
     @State private var searchText: String = ""
+    @State private var isRemovingOrphans: Bool = false
     @AppStorage("settings.interface.scrollIndicators") private var scrollIndicators: Bool = false
     
     enum LaunchItemFilter: String, CaseIterable {
@@ -54,7 +75,21 @@ struct DaemonView: View {
         case agents = "Launch Agents"
         case daemons = "Launch Daemons"
         case services = "XPC Services"
-        
+        case orphaned = "Orphaned"
+
+        var title: String {
+            switch self {
+            case .all: return String(localized: "All")
+            case .loaded: return String(localized: "Loaded")
+            case .unloaded: return String(localized: "Unloaded")
+            case .running: return String(localized: "Running")
+            case .agents: return String(localized: "Launch Agents")
+            case .daemons: return String(localized: "Launch Daemons")
+            case .services: return String(localized: "XPC Services")
+            case .orphaned: return String(localized: "Orphaned")
+            }
+        }
+
         var systemImage: String {
             switch self {
             case .all: return "list.bullet"
@@ -64,8 +99,14 @@ struct DaemonView: View {
             case .agents: return "person.circle"
             case .daemons: return "gear.circle"
             case .services: return "network"
+            case .orphaned: return "exclamationmark.triangle"
             }
         }
+    }
+
+    /// Orphans among the services the page shows (Apple's are never listed).
+    private var orphanedItems: [LaunchItem] {
+        launchItems.filter { $0.isOrphaned && !$0.label.hasPrefix("com.apple.") }
     }
     
     private var filteredItems: [LaunchItem] {
@@ -96,6 +137,8 @@ struct DaemonView: View {
             return items.filter { $0.type == .daemon }
         case .services:
             return items.filter { $0.type == .service }
+        case .orphaned:
+            return items.filter { $0.isOrphaned }
         }
     }
     
@@ -173,7 +216,7 @@ struct DaemonView: View {
                 
                 // Stats header
                 HStack {
-                    Text("\(filteredItems.count) service\(filteredItems.count == 1 ? "" : "s")")
+                    Text("\(filteredItems.count) services")
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
@@ -197,6 +240,23 @@ struct DaemonView: View {
                             .font(.caption)
                             .monospacedDigit()
                             .foregroundStyle(.orange)
+
+                        let orphanCount = filteredItems.filter(\.isOrphaned).count
+                        if orphanCount > 0 {
+                            Text(verbatim: "•")
+                                .foregroundStyle(ThemeColors.shared(for: colorScheme).secondaryText)
+
+                            Button {
+                                selectedFilter = .orphaned
+                            } label: {
+                                Text("\(orphanCount) orphaned")
+                                    .font(.caption)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.red)
+                            }
+                            .buttonStyle(.plain)
+                            .help("Show only the orphaned services")
+                        }
                     }
 
                     Spacer()
@@ -267,14 +327,25 @@ struct DaemonView: View {
                         Button {
                             selectedFilter = filter
                         } label: {
-                            Label(filter.rawValue, systemImage: filter.systemImage)
+                            Label(filter.title, systemImage: filter.systemImage)
                         }
                     }
                 } label: {
-                    Label(selectedFilter.rawValue, systemImage: selectedFilter.systemImage)
+                    Label(selectedFilter.title, systemImage: selectedFilter.systemImage)
                 }
                 .labelStyle(.titleAndIcon)
                 .menuIndicator(.hidden)
+
+                if !orphanedItems.isEmpty {
+                    Button {
+                        confirmRemoveOrphans()
+                    } label: {
+                        Label("Remove Orphans (\(orphanedItems.count))", systemImage: "trash")
+                    }
+                    .labelStyle(.titleAndIcon)
+                    .disabled(isLoading || isRemovingOrphans)
+                    .help("Remove the services whose app or program no longer exists")
+                }
 
                 Button {
                     refreshLaunchItems()
@@ -289,12 +360,38 @@ struct DaemonView: View {
         }
     }
     
+    private func confirmRemoveOrphans() {
+        let orphans = orphanedItems
+        guard !orphans.isEmpty, !isRemovingOrphans else { return }
+        isRemovingOrphans = true
+        let list = orphans.map { "• \($0.label)" }.joined(separator: "\n")
+        showCustomAlert(
+            title: String(localized: "Remove Orphaned Services"),
+            message: String(localized: "These services belong to an app or a program that no longer exists. PwareCleaner will stop them and move their property lists to the Trash (you can restore them from the deletion history):") + "\n\n" + list,
+            okText: String(localized: "Remove"),
+            style: .warning,
+            onOk: {
+                Task { @MainActor in
+                    let failures = await OrphanServiceRemover.remove(orphans)
+                    isRemovingOrphans = false
+                    OrphanServiceRemover.report(removed: orphans, failures: failures)
+                    refreshLaunchItems()
+                }
+            },
+            onCancel: {
+                isRemovingOrphans = false
+            }
+        )
+    }
+
     private func refreshLaunchItems() {
         GlobalConsoleManager.shared.appendOutput("Refreshing launch services...\n", source: CurrentPage.services.title)
         isLoading = true
+        // Apps found by the app list, as a second source next to LaunchServices.
+        let knownBundleIdentifiers = Set(appState.sortedApps.map(\.bundleIdentifier).filter { !$0.isEmpty })
 
         Task {
-            let items = await loadLaunchItems()
+            let items = await loadLaunchItems(knownBundleIdentifiers: knownBundleIdentifiers)
 
             await MainActor.run {
                 self.launchItems = items.sorted { first, second in
@@ -303,11 +400,15 @@ struct DaemonView: View {
                 self.lastRefreshDate = Date()
                 self.isLoading = false
                 GlobalConsoleManager.shared.appendOutput("✓ Loaded \(items.count) launch services\n", source: CurrentPage.services.title)
+                let orphans = items.filter { $0.isOrphaned && !$0.label.hasPrefix("com.apple.") }
+                if !orphans.isEmpty {
+                    GlobalConsoleManager.shared.appendOutput("⚠️ \(orphans.count) orphaned service(s): \(orphans.map(\.label).joined(separator: ", "))\n", source: CurrentPage.services.title)
+                }
             }
         }
     }
     
-    private func loadLaunchItems() async -> [LaunchItem] {
+    private func loadLaunchItems(knownBundleIdentifiers: Set<String>) async -> [LaunchItem] {
         return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 var items: [LaunchItem] = []
@@ -327,12 +428,82 @@ struct DaemonView: View {
                 
                 // Add any services found in launchctl but missing plist files
                 items.append(contentsOf: self.addMissingRuntimeServices(runtimeStatus: runtimeStatus, existingItems: items))
-                
+
+                // Services whose app, program or file is gone
+                items = self.markOrphans(items, knownBundleIdentifiers: knownBundleIdentifiers)
+
                 continuation.resume(returning: items)
             }
         }
     }
     
+    // MARK: - Orphaned services
+
+    /// Marks the services whose app, program or file is gone, and adds the services registered
+    /// through SMAppService that launchd keeps after their app was deleted. The `launchctl print`
+    /// texts are readable without administrator rights, also for the system domain.
+    private func markOrphans(_ items: [LaunchItem], knownBundleIdentifiers: Set<String>) -> [LaunchItem] {
+        var appPresence: [String: Bool] = [:]
+        let appExists: (String) -> Bool = { identifier in
+            if let known = appPresence[identifier] { return known }
+            let present = knownBundleIdentifiers.contains(identifier) || !OrphanedServices.presentAppPaths(
+                NSWorkspace.shared.urlsForApplications(withBundleIdentifier: identifier).map(\.path),
+                fileExists: { FileManager.default.fileExists(atPath: $0) }).isEmpty
+            appPresence[identifier] = present
+            return present
+        }
+        let fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
+
+        var result = items
+        for index in result.indices {
+            let item = result[index]
+            // Property lists of the LaunchAgents/LaunchDaemons folders (not /System, not in an app).
+            guard item.bundlePath == nil, item.path.hasPrefix("/"), !item.path.hasPrefix("/System/"),
+                  let data = FileManager.default.contents(atPath: item.path) else { continue }
+            guard let plist = (try? PropertyListSerialization.propertyList(from: data, options: [], format: nil)) as? [String: Any] else {
+                continue   // unreadable: cannot be judged
+            }
+            result[index].orphanReason = OrphanedServices.orphanReason(forPlist: plist, fileExists: fileExists, appExists: appExists)
+        }
+
+        // SMAppService registrations, in the system domain and in the user's GUI domain.
+        let uid = getuid()
+        for (domain, domainTarget) in [("global", "system"), ("user", "gui/\(uid)")] {
+            let listing = runLaunchctl(["print", domainTarget])
+            guard listing.status == 0 else { continue }
+            for service in OrphanedServices.services(inDomainPrint: listing.output)
+            where !service.label.hasPrefix("com.apple.") && !service.label.hasPrefix("application.") {
+                let existingIndex = result.firstIndex { $0.label == service.label }
+                // A service whose plist sits inside an installed app bundle has its app.
+                if let existingIndex, result[existingIndex].bundlePath != nil { continue }
+                let description = runLaunchctl(["print", "\(domainTarget)/\(service.label)"])
+                guard description.status == 0,
+                      let job = OrphanedServices.jobInfo(fromJobPrint: description.output),
+                      job.isSubmittedByServiceManagement else { continue }
+                let reason = OrphanedServices.orphanReason(forJob: job, appExists: appExists)
+                if let existingIndex {
+                    result[existingIndex].isSubmittedByServiceManagement = true
+                    if result[existingIndex].orphanReason == nil { result[existingIndex].orphanReason = reason }
+                } else {
+                    var item = LaunchItem(
+                        label: service.label,
+                        path: "Runtime Only",
+                        domain: domain,
+                        status: job.lastExitCode ?? service.status,
+                        pid: job.pid ?? service.pid,
+                        type: domain == "global" ? .daemon : .agent,
+                        bundlePath: nil,
+                        embeddedPlistPaths: []
+                    )
+                    item.orphanReason = reason
+                    item.isSubmittedByServiceManagement = true
+                    result.append(item)
+                }
+            }
+        }
+        return result
+    }
+
     private func collectEmbeddedPlists() -> [String: [String]] {
         var embeddedPlists: [String: [String]] = [:]
         let fileManager = FileManager.default
@@ -382,7 +553,7 @@ struct DaemonView: View {
         return embeddedPlists
     }
     
-    private func scanLaunchAgents(runtimeStatus: [String: (pid: String?, status: String, isLoaded: Bool)], embeddedPlists: [String: [String]]) -> [LaunchItem] {
+    private func scanLaunchAgents(runtimeStatus: RuntimeStatusMap, embeddedPlists: [String: [String]]) -> [LaunchItem] {
         let agentPaths = [
             "~/Library/LaunchAgents",
             "/Library/LaunchAgents",
@@ -392,7 +563,7 @@ struct DaemonView: View {
         return scanPlistDirectory(paths: agentPaths, type: .agent, runtimeStatus: runtimeStatus, embeddedPlists: embeddedPlists)
     }
     
-    private func scanLaunchDaemons(runtimeStatus: [String: (pid: String?, status: String, isLoaded: Bool)], embeddedPlists: [String: [String]]) -> [LaunchItem] {
+    private func scanLaunchDaemons(runtimeStatus: RuntimeStatusMap, embeddedPlists: [String: [String]]) -> [LaunchItem] {
         let daemonPaths = [
             "/Library/LaunchDaemons",
             "/System/Library/LaunchDaemons"
@@ -401,7 +572,7 @@ struct DaemonView: View {
         return scanPlistDirectory(paths: daemonPaths, type: .daemon, runtimeStatus: runtimeStatus, embeddedPlists: embeddedPlists)
     }
     
-    private func scanPlistDirectory(paths: [String], type: LaunchItem.LaunchItemType, runtimeStatus: [String: (pid: String?, status: String, isLoaded: Bool)], embeddedPlists: [String: [String]]) -> [LaunchItem] {
+    private func scanPlistDirectory(paths: [String], type: LaunchItem.LaunchItemType, runtimeStatus: RuntimeStatusMap, embeddedPlists: [String: [String]]) -> [LaunchItem] {
         var items: [LaunchItem] = []
         let fileManager = FileManager.default
         
@@ -463,6 +634,11 @@ struct DaemonView: View {
     }
     
     private func determineDomainFromPath(_ path: String) -> String {
+        // Agents of /Library/LaunchAgents run in each user's GUI domain, like those of
+        // ~/Library/LaunchAgents: Start/Stop must act on the user's domain, not the system's.
+        if path.contains("/LaunchAgents") && !path.hasPrefix("/System/") {
+            return "user"
+        }
         if path.contains("/System/") {
             return "system"
         } else if path.contains("~/Library/") || path.contains("/Users/") {
@@ -472,7 +648,7 @@ struct DaemonView: View {
         }
     }
 
-    private func addMissingRuntimeServices(runtimeStatus: [String: (pid: String?, status: String, isLoaded: Bool)], existingItems: [LaunchItem]) -> [LaunchItem] {
+    private func addMissingRuntimeServices(runtimeStatus: RuntimeStatusMap, existingItems: [LaunchItem]) -> [LaunchItem] {
         var items: [LaunchItem] = []
         let existingLabels = Set(existingItems.map { $0.label })
         
@@ -497,8 +673,11 @@ struct DaemonView: View {
                 type = .agent
             }
             
-            // Determine domain - check if it was found in system vs user context
-            let domain = determineRuntimeDomain(for: label, type: type)
+            // Domain: the listing the service was found in (`launchctl list` run as the user
+            // shows the user's GUI domain; run by the helper, the system domain). Before, every
+            // runtime-only service was taken for a system one, so Stop/Remove aimed at the
+            // wrong domain for the user's own agents.
+            let domain = runtime.context == "user" ? "user" : determineRuntimeDomain(for: label, type: type)
             
             // Determine path description - all runtime-only services get the same description
             let pathDescription = "Runtime Only"
@@ -532,13 +711,13 @@ struct DaemonView: View {
         }
     }
 
-    private func getRuntimeStatus() -> [String: (pid: String?, status: String, isLoaded: Bool)] {
-        var statusMap: [String: (pid: String?, status: String, isLoaded: Bool)] = [:]
+    private func getRuntimeStatus() -> RuntimeStatusMap {
+        var statusMap: RuntimeStatusMap = [:]
         
         // Get user context services
-        let userResult = runDirectShellCommand(command: "launchctl list")
-        if userResult.0 {
-            parseStatusOutput(userResult.1, into: &statusMap, context: "user")
+        let userResult = runLaunchctl(["list"])
+        if userResult.status == 0 {
+            parseStatusOutput(userResult.output, into: &statusMap, context: "user")
         }
         
         // System domain services: `launchctl list` must run as root to see them. The old
@@ -560,7 +739,7 @@ struct DaemonView: View {
         return statusMap
     }
     
-    private func parseStatusOutput(_ output: String, into statusMap: inout [String: (pid: String?, status: String, isLoaded: Bool)], context: String) {
+    private func parseStatusOutput(_ output: String, into statusMap: inout RuntimeStatusMap, context: String) {
         let lines = output.components(separatedBy: .newlines)
         
         for line in lines {
@@ -575,11 +754,11 @@ struct DaemonView: View {
             let label = components[2]
             
             // If it appears in launchctl list, it's loaded (regardless of status code)
-            statusMap[label] = (pid: pid, status: status, isLoaded: true)
+            statusMap[label] = (pid: pid, status: status, isLoaded: true, context: context)
         }
     }
 
-    private func scanAppBundles(runtimeStatus: [String: (pid: String?, status: String, isLoaded: Bool)], existingItems: [LaunchItem]) -> [LaunchItem] {
+    private func scanAppBundles(runtimeStatus: RuntimeStatusMap, existingItems: [LaunchItem]) -> [LaunchItem] {
         var items: [LaunchItem] = []
         let fileManager = FileManager.default
         let existingLabels = Set(existingItems.map { $0.label })
@@ -703,13 +882,24 @@ struct LaunchItemRowView: View {
                             .lineLimit(1)
                         
 
-                        Text(item.type.rawValue)
+                        Text(item.type.title)
                             .font(.caption)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(typeColor.opacity(0.2))
                             .foregroundStyle(typeColor)
                             .cornerRadius(4)
+
+                        if let reason = item.orphanReason {
+                            Text("Orphaned")
+                                .font(.caption)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.orange.opacity(0.2))
+                                .foregroundStyle(.orange)
+                                .cornerRadius(4)
+                                .help(OrphanServiceRemover.describe(reason))
+                        }
 
                         Spacer()
 
@@ -738,6 +928,18 @@ struct LaunchItemRowView: View {
                         }
                         
                         Spacer()
+                    }
+
+                    if let reason = item.orphanReason {
+                        HStack(spacing: 4) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.caption)
+                            Text(OrphanServiceRemover.describe(reason))
+                                .font(.caption)
+                                .lineLimit(2)
+                                .truncationMode(.middle)
+                        }
+                        .foregroundStyle(.orange)
                     }
                     
                     // Path information
@@ -831,13 +1033,17 @@ struct LaunchItemRowView: View {
                         }
                         
                         Button("Remove") {
-                            performLaunchctlAction("remove", showConfirmation: true)
+                            if item.isOrphaned {
+                                removeOrphan()
+                            } else {
+                                performLaunchctlAction("remove", showConfirmation: true)
+                            }
                         }
                         .buttonStyle(.borderless)
                         .controlSize(.mini)
                         .foregroundStyle(.red)
                         .disabled(isPerformingAction)
-                        .help("Remove the service registration")
+                        .help(removeHelp)
                     }
                     
                     if isPerformingAction {
@@ -851,6 +1057,10 @@ struct LaunchItemRowView: View {
         .background(ThemeColors.shared(for: colorScheme).secondaryBG.clipShape(RoundedRectangle(cornerRadius: 8)))
     }
     
+    private var removeHelp: LocalizedStringKey {
+        item.isOrphaned ? "Stop the orphaned service and move its property list to the Trash" : "Remove the service registration"
+    }
+
     private var isLoaded: Bool {
         // Simple logic: if status is "Not Loaded", it's not loaded
         // If it has any other status, it was found in launchctl list and is loaded
@@ -882,9 +1092,49 @@ struct LaunchItemRowView: View {
         LaunchStatusInfo(status: item.status, pid: item.pid).text
     }
 
+    /// Same removal as the page's "Remove Orphans" button, for this service only.
+    private func removeOrphan() {
+        guard !isPerformingAction, let reason = item.orphanReason else { return }
+        isPerformingAction = true
+        showCustomAlert(
+            title: String(localized: "Remove Orphaned Service"),
+            message: item.label + "\n\n" + OrphanServiceRemover.describe(reason) + "\n\n"
+                + String(localized: "PwareCleaner will stop it and move its property list to the Trash (you can restore it from the deletion history)."),
+            okText: String(localized: "Remove"),
+            style: .warning,
+            onOk: {
+                Task { @MainActor in
+                    let failures = await OrphanServiceRemover.remove([item])
+                    isPerformingAction = false
+                    OrphanServiceRemover.report(removed: [item], failures: failures)
+                    onUpdate()
+                }
+            },
+            onCancel: {
+                isPerformingAction = false
+            }
+        )
+    }
+
+    /// Name of a button's action, as the button shows it.
+    private func actionTitle(_ action: String) -> String {
+        switch action {
+        case "unload": return String(localized: "Stop")
+        case "kickstart": return String(localized: "Restart")
+        case "load": return String(localized: "Start")
+        case "remove": return String(localized: "Remove")
+        default: return action
+        }
+    }
+
     private func performLaunchctlAction(_ action: String, showConfirmation: Bool) {
-        let actionText = action.capitalized
-        let message = "Are you sure you want to \(action) '\(item.label)'?"
+        let actionText = actionTitle(action)
+        let message: String
+        switch action {
+        case "unload": message = String(localized: "Are you sure you want to stop '\(item.label)'?")
+        case "remove": message = String(localized: "Are you sure you want to remove '\(item.label)'?")
+        default: message = "\(actionText): \(item.label)"
+        }
         
         // Ignore a second click while a confirmation or an action is already pending
         // (two stacked confirmations could run the same action twice).
@@ -893,8 +1143,9 @@ struct LaunchItemRowView: View {
         if showConfirmation {
             isPerformingAction = true   // disables the buttons until the alert is answered
             showCustomAlert(
-                title: "Confirm \(actionText)",
+                title: actionText,
                 message: message,
+                okText: actionText,
                 style: .warning,
                 onOk: {
                     executeLaunchctlCommand(action)
@@ -989,7 +1240,7 @@ struct LaunchItemRowView: View {
                 isPerformingAction = false
 
                 if success {
-                    printOS("Successfully executed: \(command)")
+                    printOS("Successfully executed: \(command)", logType: .default)
                     // Success - refresh the list after a short delay
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         onUpdate()
@@ -997,8 +1248,8 @@ struct LaunchItemRowView: View {
                 } else {
                     // Show error
                     showCustomAlert(
-                        title: "Action Failed",
-                        message: "Failed to \(action) '\(item.label)':\n\(output)",
+                        title: String(localized: "Action Failed"),
+                        message: "\(actionTitle(action)) – \(item.label):\n\(output)",
                         style: .critical
                     )
                 }
@@ -1028,23 +1279,129 @@ struct LaunchItemRowView: View {
     }
 }
 
-// Helper function to run shell commands (similar to the one in UndoManager.swift)
-private func runDirectShellCommand(command: String) -> (Bool, String) {
-    let task = Process()
-    task.launchPath = "/bin/sh"
-    task.arguments = ["-c", command]
-    
+/// Runs /bin/launchctl as the user, without a shell. Blocking: call it off the main thread.
+/// The output is read before waiting for the exit, so a long listing cannot fill the pipe
+/// and block launchctl.
+private func runLaunchctl(_ arguments: [String]) -> (status: Int32, output: String) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+    process.arguments = arguments
     let pipe = Pipe()
-    task.standardOutput = pipe
-    task.standardError = pipe
-    
-    task.launch()
-    task.waitUntilExit()
-    
+    process.standardOutput = pipe
+    process.standardError = pipe
+    do { try process.run() } catch { return (-1, error.localizedDescription) }
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
-    let output = String(data: data, encoding: .utf8) ?? ""
-    
-    return (task.terminationStatus == 0, output)
+    process.waitUntilExit()
+    return (process.terminationStatus, String(data: data, encoding: .utf8) ?? "")
+}
+
+// MARK: - Orphaned services removal
+
+/// Removes orphaned services: first their launchd registration (`launchctl bootout`), then,
+/// for a property list of a LaunchAgents/LaunchDaemons folder, the file itself, moved to the
+/// Trash with undo and history like every other deletion. System services go through the
+/// helper's typed launchctl call, or the administrator prompt when the helper is off.
+enum OrphanServiceRemover {
+
+    static func describe(_ reason: OrphanedServices.Reason) -> String {
+        switch reason {
+        case .emptyDefinition:
+            return String(localized: "Orphaned: this property list defines no service")
+        case .missingProgram(let path):
+            return String(localized: "Orphaned: \(path) no longer exists")
+        case .missingApp(let identifier):
+            return String(localized: "Orphaned: no app with the identifier \(identifier) is left")
+        }
+    }
+
+    /// The launchd domain the service is loaded in.
+    static func domainTarget(for item: LaunchItem) -> String {
+        let user = "gui/\(getuid())"
+        if item.path.contains("/LaunchDaemons/") { return "system" }
+        if item.path.contains("/LaunchAgents/") { return user }
+        return item.domain == "user" ? user : "system"
+    }
+
+    /// Returns one message per failure (empty when everything was removed).
+    @MainActor
+    static func remove(_ items: [LaunchItem]) async -> [String] {
+        var failures: [String] = []
+        var failedLabels: Set<String> = []
+        var systemLabels: [String] = []
+
+        for item in items where item.status != "Not Loaded" {
+            let target = domainTarget(for: item)
+            if target == "system" {
+                systemLabels.append(item.label)
+                continue
+            }
+            let label = item.label
+            let result = await Task.detached { runLaunchctl(["bootout", "\(target)/\(label)"]) }.value
+            if result.status != 0 && !OrphanedServices.isAlreadyGone(bootoutOutput: result.output) {
+                failures.append("\(label): \(result.output.trimmingCharacters(in: .whitespacesAndNewlines))")
+                failedLabels.insert(label)
+            }
+        }
+
+        if !systemLabels.isEmpty {
+            if HelperToolManager.shared.isHelperToolInstalled {
+                for label in systemLabels {
+                    let result = await HelperToolManager.shared.launchctl(action: "bootout", domain: "system", label: label)
+                    if !result.0 && !OrphanedServices.isAlreadyGone(bootoutOutput: result.1) {
+                        failures.append("\(label): \(result.1.trimmingCharacters(in: .whitespacesAndNewlines))")
+                        failedLabels.insert(label)
+                    }
+                }
+            } else {
+                // One password prompt for all of them. The prompt only reports the last
+                // command's status, so each service is looked up again afterwards.
+                let command = systemLabels.map { "/bin/launchctl bootout \(shq("system/\($0)"))" }.joined(separator: "; ")
+                let result = await Task.detached { runWithAdminPrompt(command) }.value
+                for label in systemLabels {
+                    let lookup = await Task.detached { runLaunchctl(["print", "system/\(label)"]) }.value
+                    if lookup.status == 0 {
+                        let detail = result.1.trimmingCharacters(in: .whitespacesAndNewlines)
+                        failures.append("\(label): \(detail.isEmpty ? String(localized: "still registered") : detail)")
+                        failedLabels.insert(label)
+                    }
+                }
+            }
+        }
+
+        let home = NSHomeDirectory()
+        let plists = items
+            .filter { !failedLabels.contains($0.label) }
+            .map(\.path)
+            .filter { OrphanedServices.isRemovablePlistLocation($0, homeDirectory: home) && FileManager.default.fileExists(atPath: $0) }
+            .map { URL(fileURLWithPath: $0) }
+        if !plists.isEmpty && !FileManagerUndo.shared.deleteFiles(at: plists, bundleName: "Services") {
+            failures.append(String(localized: "Some property lists could not be moved to the Trash."))
+        }
+        return failures
+    }
+
+    /// Tells the user what happened. For services registered through SMAppService, macOS may
+    /// keep the entry in Login Items & Extensions for a while: the user can turn it off there.
+    @MainActor
+    static func report(removed items: [LaunchItem], failures: [String]) {
+        if !failures.isEmpty {
+            printOS("Orphaned services removal failed: \(failures.joined(separator: " | "))")
+            showCustomAlert(title: String(localized: "Action Failed"),
+                            message: failures.joined(separator: "\n"),
+                            style: .critical)
+            return
+        }
+        printOS("Removed orphaned services: \(items.map(\.label).joined(separator: ", "))", logType: .default)
+        if items.contains(where: \.isSubmittedByServiceManagement) {
+            showCustomAlert(
+                title: String(localized: "Orphaned Services Removed"),
+                message: String(localized: "macOS may keep showing them in System Settings for a while. You can turn them off there."),
+                okText: String(localized: "Open System Settings"),
+                style: .informational,
+                onOk: { SMAppService.openSystemSettingsLoginItems() }
+            )
+        }
+    }
 }
 
 // MARK: - launchctl list status
@@ -1064,26 +1421,26 @@ struct LaunchStatusInfo {
 
     init(status: String, pid: String?) {
         if status == "Not Loaded" {
-            self.init(text: "Not Loaded", isRunning: false, isError: false); return
+            self.init(text: String(localized: "Not Loaded"), isRunning: false, isError: false); return
         }
         let hasPID = pid != nil && pid != "-" && !(pid ?? "").isEmpty
         if hasPID {
-            self.init(text: "Running", isRunning: true, isError: false); return
+            self.init(text: String(localized: "Running"), isRunning: true, isError: false); return
         }
         guard let code = Int(status) else {
             self.init(text: status.capitalized, isRunning: false, isError: false); return
         }
         if code == 0 {
-            self.init(text: "Loaded", isRunning: false, isError: false)
+            self.init(text: String(localized: "Loaded"), isRunning: false, isError: false)
         } else if code > 0 {
-            self.init(text: "Error (Exit \(code))", isRunning: false, isError: true)
+            self.init(text: String(localized: "Error (Exit \(code))"), isRunning: false, isError: true)
         } else {
             let signal = -code
             let name = LaunchStatusInfo.signalNames[signal] ?? "signal \(signal)"
             if LaunchStatusInfo.normalStopSignals.contains(signal) {
-                self.init(text: "Loaded (stopped by \(name))", isRunning: false, isError: false)
+                self.init(text: String(localized: "Loaded (stopped by \(name))"), isRunning: false, isError: false)
             } else {
-                self.init(text: "Crashed (\(name))", isRunning: false, isError: true)
+                self.init(text: String(localized: "Crashed (\(name))"), isRunning: false, isError: true)
             }
         }
     }

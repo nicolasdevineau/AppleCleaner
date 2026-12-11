@@ -3,12 +3,12 @@
 # They exercise the sources of the app and of the root helper directly, in scratch folders,
 # without privileges.
 #
-# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans|migration|localization|sentinel-swift6|branding]...   (default: all)
+# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans|services|migration|localization|sentinel-swift6|branding|project]...   (default: all)
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans migration localization sentinel-swift6 branding
+[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans services migration localization sentinel-swift6 branding project
 failed=0
 
 build_and_run() {
@@ -53,6 +53,12 @@ for suite in "$@"; do
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/OrphanMatchingTests/main.swift"
             ;;
+        services)
+            build_and_run OrphanedServicesTests \
+                "$ROOT/PwareCleaner/Logic/OrphanedServices.swift" \
+                "$ROOT/Tests/unit/Support/TestSupport.swift" \
+                "$ROOT/Tests/unit/OrphanedServicesTests/main.swift"
+            ;;
         migration)
             build_and_run FormerNameMigrationTests \
                 "$ROOT/PwareCleaner/Logic/FormerNameMigration.swift" \
@@ -67,6 +73,10 @@ for suite in "$@"; do
         branding)
             echo "== Branding (no Apple trademark in the name or the icon)"
             "$ROOT/Tests/unit/branding.sh" || failed=$((failed + 1))
+            ;;
+        project)
+            echo "== Xcode project identifiers"
+            "$ROOT/Tests/unit/project-ids.sh" || failed=$((failed + 1))
             ;;
         sentinel-swift6)
             # Not a test program: Sentinel must compile in the Swift 6 language mode, where
