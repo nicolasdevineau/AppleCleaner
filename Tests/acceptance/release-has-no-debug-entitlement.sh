@@ -34,8 +34,9 @@ done < <(find "$APP/Contents" -type f -perm +111)
 
 [ "$checked" -ge 4 ] || fail "only $checked executables found (app, helper, Sentinel and FinderOpen expected)"
 [ "$unreadable" -eq 0 ] || fail "the entitlements of $unreadable of $checked executables could not be read (run outside a sandboxed shell)"
-# The app always has entitlements (its application identifier): proof that reading works.
-/usr/bin/codesign -d --entitlements - --xml "$BIN" 2>/dev/null | grep -q 'application-identifier' \
+# The app always has entitlements (its app group, see AppleCleaner.entitlements): proof that
+# reading works. Not its application identifier: without a provisioning profile it has none.
+/usr/bin/codesign -d --entitlements - --xml "$BIN" 2>/dev/null | grep -q 'com.apple.security.application-groups' \
     || fail "the app's own entitlements could not be read (run outside a sandboxed shell)"
 [ "$bad" -eq 0 ] || fail "$bad of $checked executables carry get-task-allow"
 pass "none of the $checked executables carries get-task-allow"
