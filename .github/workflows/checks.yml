@@ -1,0 +1,54 @@
+name: Checks
+
+# Runs on every pull request and on main. Nothing here signs the app, asks for a
+# password or needs a secret.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit checks
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: sw_vers && swiftc --version
+      - name: Unit checks
+        run: Tests/unit/run.sh
+
+  build:
+    name: Build without signing
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app && sw_vers && xcodebuild -version
+      - name: Build the app (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project AppleCleaner.xcodeproj -scheme "AppleCleaner Release" \
+            -configuration Release -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tee build.log
+      - name: The build has no warning
+        run: |
+          if grep -E "(warning|error): " build.log | sort -u; then
+            echo "The build printed the warnings above." >&2
+            exit 1
+          fi
+      - name: Checks that need no signature
+        run: Tests/acceptance/private-frameworks-are-weak-linked.sh build/Build/Products/Release/AppleCleaner.app

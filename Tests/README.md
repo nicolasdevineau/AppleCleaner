@@ -36,3 +36,10 @@ Tests/unit/run.sh helper     # one suite: lipo or helper
 | `lipo` | thinning one universal binary: result, malformed tables, symbolic links |
 | `helper` | the root helper's path policy, its moves to and from the Trash (symbolic links, journal, overwrite) and its bundle thinning |
 
+
+## Automatic runs (`.github/workflows/checks.yml`)
+
+On every pull request and on `main`, GitHub Actions runs the unit checks, then builds the
+app without signing and fails on any compiler warning. The acceptance checks that need a
+signed app or the apps of a real Mac (orphan search, entitlements, askpass) are not run
+there: run `Tests/acceptance/run-all.sh` on a Mac for those.
