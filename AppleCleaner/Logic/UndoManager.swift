@@ -75,7 +75,6 @@ class FileManagerUndo {
             printOS("⚠️ Filtered out \(urls.count - validURLs.count) dangerous path(s)")
         }
         let trashPath = (NSHomeDirectory() as NSString).appendingPathComponent(".Trash")
-        let dispatchSemaphore = DispatchSemaphore(value: 0)  // Semaphore to make it synchronous
         var finalStatus = false  // Store the final success/failure status
 
         var tempFilePairs: [(trashURL: URL, originalURL: URL)] = []
@@ -178,14 +177,10 @@ class FileManagerUndo {
             finalStatus = false
         }
 
-        dispatchSemaphore.signal()
-
-        dispatchSemaphore.wait()
         return finalStatus
     }
 
     func restoreFiles(filePairs: [(trashURL: URL, originalURL: URL)], isCLI: Bool = false) -> Bool {
-        let dispatchSemaphore = DispatchSemaphore(value: 0)
         var finalStatus = true
 
         let hasProtectedFiles = filePairs.contains {
@@ -224,8 +219,6 @@ class FileManagerUndo {
             finalStatus = false
         }
 
-        dispatchSemaphore.signal()
-        dispatchSemaphore.wait()
         return finalStatus
     }
 
