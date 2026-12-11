@@ -1,14 +1,14 @@
 {
   "4.4.0": {
     "features": [
-      "Privileged Helper Service: AppleCleaner now supports using a privileged helper service to perform operations that require administrative permissions. This will eventually replace the current mechanism which uses Authorization Services as it's deprecated by Apple. More information in Settings > Helper tab.",
+      "Privileged Helper Service: PwareCleaner now supports using a privileged helper service to perform operations that require administrative permissions. This will eventually replace the current mechanism which uses Authorization Services as it's deprecated by Apple. More information in Settings > Helper tab.",
       "App Lipo: There's a new Lipo(beta) view available in the menu which will show all universal apps and strip the app binary of the unused architectures to save some space. Universal apps will also show a Lipo button on the App Details view next to the Uninstall button to perform the same procedure on each app individually."
     ],
     "caveats": []
   },
   "3.9.2": {
     "features": [
-      "Multilingual Support: If you would like to help translate AppleCleaner to your language, please see GitHub issue #83"
+      "Multilingual Support: If you would like to help translate PwareCleaner to your language, please see GitHub issue #83"
     ],
     "caveats": []
   },
@@ -21,14 +21,14 @@
   },
   "3.5.0": {
     "features": [
-      "Finder Extension: When enabled, you can right click an app in finder and uninstall with AppleCleaner directly",
+      "Finder Extension: When enabled, you can right click an app in finder and uninstall with PwareCleaner directly",
       "Theme System: You can now select a base theme color for the application window"
     ],
     "caveats": []
   },
   "3.3.0": {
     "features": [
-      "Folder Settings: Add more directories where AppleCleaner should search for app files",
+      "Folder Settings: Add more directories where PwareCleaner should search for app files",
       "Progress: Show progress bar on startup when loading all app files with instant search enabled",
       "App Icon: Show background color behind app icons in FilesView based on icon's average color mapping",
       "Progress: Show time counter on regular file search views"
@@ -37,13 +37,13 @@
   },
   "3.2.0": {
     "features": [
-      "Menubar Item: You can choose to access AppleCleaner from the menubar. This will show a slightly modified Mini Mode view."
+      "Menubar Item: You can choose to access PwareCleaner from the menubar. This will show a slightly modified Mini Mode view."
     ],
     "caveats": []
   },
   "3.1.0": {
     "features": [
-      "Homebrew Cleanup: If you install apps using brew, you can now enable Homebrew cleanup in the settings to have AppleCleaner alert Homebrew that the app was removed externally from Homebrew and keep the brew app list synced."
+      "Homebrew Cleanup: If you install apps using brew, you can now enable Homebrew cleanup in the settings to have PwareCleaner alert Homebrew that the app was removed externally from Homebrew and keep the brew app list synced."
     ],
     "caveats": []
   },
