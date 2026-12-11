@@ -41,6 +41,14 @@ check(HelperPathPolicy.validateAppBundle("/Applications/Some.app") == nil, "poli
 check(HelperPathPolicy.validateAppBundle("/Applications/Folder") != nil, "policy: a folder that is not an app may not be thinned")
 check(HelperPathPolicy.validateAppBundle("/System/Applications/Chess.app") != nil, "policy: a system app may not be thinned")
 
+// MARK: Real paths
+
+let home = NSHomeDirectory()
+check(OpenDirectory.open(home)?.path == home, "real path: the home folder is reported as \(home) (got \(OpenDirectory.open(home)?.path ?? "nil"))")
+check(OpenDirectory.open("/Applications", access: .list)?.path == "/Applications", "real path: /Applications is reported as such")
+check(OpenDirectory.open("/var")?.path == "/private/var", "real path: /var is reported as /private/var")
+check(OpenDirectory.open("/var", refusingLinkAsLastComponent: true) == nil, "real path: a link as last component can be refused")
+
 // MARK: Moves
 
 // 1. A plain move into the Trash, with the folder created for it.

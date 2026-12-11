@@ -26,7 +26,9 @@ func finishTests() -> Never {
 func makeScratchFolder(_ label: String) -> String {
     let base = NSTemporaryDirectory() + "applecleaner-tests-\(label)-\(UUID().uuidString)"
     try! FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)
-    return URL(fileURLWithPath: base).resolvingSymlinksInPath().path
+    guard let resolved = realpath(base, nil) else { fatalError("realpath failed for \(base)") }
+    defer { free(resolved) }
+    return String(cString: resolved)
 }
 
 let cpuTypeX86_64: UInt32 = 0x0100_0007

@@ -19,7 +19,6 @@ public protocol HelperToolProtocol {
     func whoAmI(withReply reply: @escaping (Bool, String) -> Void)
     /// Output of `launchctl list` run as root (system domain services). Read-only.
     func listSystemServices(withReply reply: @escaping (Bool, String) -> Void)
-    func runThinning(atPath: String, withReply reply: @escaping (Bool, String) -> Void)
     func runBundleThinning(bundlePath: String, withReply reply: @escaping (Bool, String, [String: UInt64]) -> Void)
     /// Moves files to or from the user's Trash without a shell. Every move must have its
     /// source or its destination inside a `/Users/<name>/.Trash` folder.
@@ -200,26 +199,6 @@ class HelperToolManager: ObservableObject {
         }
     }
 
-    // Function to run privileged thinning on apps owned by root
-    func runThinning(atPath path: String) async -> (Bool, String) {
-        guard let connection = getConnection() else {
-            return (false, "XPC: No helper connection")
-        }
-
-        return await withCheckedContinuation { continuation in
-            guard let proxy = connection.remoteObjectProxyWithErrorHandler({ error in
-                continuation.resume(returning: (false, "XPC: Error: \(error.localizedDescription)"))
-            }) as? HelperToolProtocol else {
-                continuation.resume(returning: (false, "XPC: Proxy failure"))
-                return
-            }
-
-            proxy.runThinning(atPath: path) { success, output in
-                continuation.resume(returning: (success, output))
-            }
-        }
-    }
-    
     // Function to run privileged bundle thinning on entire app bundles
     func runBundleThinning(bundlePath path: String) async -> (Bool, String, [String: UInt64]) {
         guard let connection = getConnection() else {

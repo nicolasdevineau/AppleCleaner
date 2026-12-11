@@ -239,100 +239,117 @@ public func isExecutableBinary(_ url: URL) -> Bool {
 
 // Helper function to thin a binary using Mach-O APIs
 public func thinBinaryUsingMachO(executablePath: String) -> Bool {
-    // Determine the target architecture based on the current OS
-    var targetArch: String
+    // A symbolic link is never followed: inside a bundle its target is visited on its own,
+    // and a link pointing out of the bundle must not get another file rewritten.
+    let fd = open(executablePath, O_RDWR | O_NOFOLLOW | O_CLOEXEC)
+    guard fd >= 0 else { return false }
+    defer { close(fd) }
+
+    guard thinFatBinary(fileDescriptor: fd) else { return false }
+
+    // Update file timestamp to refresh Finder bundle size right away
+    let appBundlePath = findAppBundlePath(from: URL(fileURLWithPath: executablePath))
+    if !appBundlePath.path.isEmpty && appBundlePath.path != "/" {
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: appBundlePath.path)
+    }
+    return true
+}
+
+/// Thins the universal binary open (read-write) on `fd` to the architecture of this Mac, in
+/// place. Returns false, without touching the file, if it is not a regular file, not a
+/// universal binary, has no slice for this Mac, or if its table does not fit the file.
+public func thinFatBinary(fileDescriptor fd: Int32) -> Bool {
+    let fatMagic: UInt32 = 0xcafebabe
+    let headerSize = 8
+    let archEntrySize = 20
+    // A Java class file starts with the same four bytes, followed by its version (45 or
+    // more) where a universal binary has its number of slices.
+    let maxSlices: UInt32 = 32
 #if arch(arm64)
-    targetArch = "arm64"
+    let wantedCPUType: UInt32 = 0x0100000C
 #else
-    targetArch = "x86_64"
+    let wantedCPUType: UInt32 = 0x01000007
 #endif
 
-    // Find the app bundle path by searching up the directory tree
-    let executableURL = URL(fileURLWithPath: executablePath)
-    let appBundlePath = findAppBundlePath(from: executableURL)
+    func bigEndian32(_ bytes: [UInt8], _ offset: Int) -> UInt32 {
+        (UInt32(bytes[offset]) << 24) | (UInt32(bytes[offset + 1]) << 16) | (UInt32(bytes[offset + 2]) << 8) | UInt32(bytes[offset + 3])
+    }
 
-    return autoreleasepool {
-        do {
-            // Use FileHandle instead of loading entire file into memory
-            guard let fileHandle = try? FileHandle(forReadingFrom: URL(fileURLWithPath: executablePath)) else {
-                return false
-            }
-            defer {
-                try? fileHandle.close()
-            }
+    func readFully(_ buffer: UnsafeMutableRawBufferPointer, at offset: UInt64) -> Bool {
+        guard let base = buffer.baseAddress else { return buffer.count == 0 }
+        var done = 0
+        while done < buffer.count {
+            let count = pread(fd, base + done, buffer.count - done, off_t(offset) + off_t(done))
+            if count < 0 && errno == EINTR { continue }
+            guard count > 0 else { return false }
+            done += count
+        }
+        return true
+    }
 
-            // Read just the header to check if it's a fat binary
-            guard let headerData = try? fileHandle.read(upToCount: 8), headerData.count == 8 else {
-                return false
-            }
+    func writeFully(_ buffer: UnsafeRawBufferPointer, at offset: UInt64) -> Bool {
+        guard let base = buffer.baseAddress else { return buffer.count == 0 }
+        var done = 0
+        while done < buffer.count {
+            let count = pwrite(fd, base + done, buffer.count - done, off_t(offset) + off_t(done))
+            if count < 0 && errno == EINTR { continue }
+            guard count > 0 else { return false }
+            done += count
+        }
+        return true
+    }
 
-            let FAT_MAGIC: UInt32 = 0xcafebabe
-            let fatHeader = headerData.withUnsafeBytes { ptr in
-                FatHeader(
-                    magic: ptr.load(fromByteOffset: 0, as: UInt32.self).bigEndian,
-                    numArchitectures: ptr.load(fromByteOffset: 4, as: UInt32.self).bigEndian
-                )
-            }
+    var info = stat()
+    guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG, info.st_size > 0 else { return false }
+    let fileSize = UInt64(info.st_size)
 
-            guard fatHeader.magic == FAT_MAGIC else {
-    //            printOS("Mach-O Error: Not a universal binary, skipping thinning.")
-                return false
-            }
+    var header = [UInt8](repeating: 0, count: headerSize)
+    guard fileSize >= UInt64(headerSize), header.withUnsafeMutableBytes({ readFully($0, at: 0) }) else { return false }
+    guard bigEndian32(header, 0) == fatMagic else {
+        //            printOS("Mach-O Error: Not a universal binary, skipping thinning.")
+        return false
+    }
+    let sliceCount = bigEndian32(header, 4)
+    guard sliceCount > 0, sliceCount <= maxSlices else { return false }
 
-            var offset = 8
-            var foundArch: FatArch?
+    let tableSize = Int(sliceCount) * archEntrySize
+    let slicesStart = UInt64(headerSize + tableSize)
+    guard slicesStart <= fileSize else { return false }
+    var table = [UInt8](repeating: 0, count: tableSize)
+    guard table.withUnsafeMutableBytes({ readFully($0, at: UInt64(headerSize)) }) else { return false }
 
-            for _ in 0..<fatHeader.numArchitectures {
-                guard let archData = try? fileHandle.read(upToCount: 20), archData.count == 20 else {
-                    return false
-                }
-
-                let arch = archData.withUnsafeBytes { ptr in
-                    FatArch(
-                        cpuType: ptr.load(fromByteOffset: 0, as: UInt32.self).bigEndian,
-                        cpuSubtype: ptr.load(fromByteOffset: 4, as: UInt32.self).bigEndian,
-                        offset: ptr.load(fromByteOffset: 8, as: UInt32.self).bigEndian,
-                        size: ptr.load(fromByteOffset: 12, as: UInt32.self).bigEndian,
-                        align: ptr.load(fromByteOffset: 16, as: UInt32.self).bigEndian
-                    )
-                }
-
-                let cpuType = arch.cpuType
-                if (targetArch == "arm64" && cpuType == 0x100000C) || (targetArch == "x86_64" && cpuType == 0x01000007) {
-                    foundArch = arch
-                    break
-                }
-
-                offset += 20
-            }
-
-            guard let targetArchData = foundArch else {
-    //            printOS("Mach-O Error: Target architecture \(targetArch) not found in binary.")
-                return false
-            }
-
-            // Now read the entire file to extract the target slice
-            // We need to do this to get the complete architecture slice
-            try? fileHandle.seek(toOffset: 0)
-            guard let fileData = try? fileHandle.readToEnd() else {
-                return false
-            }
-
-            let extractedData = fileData.subdata(in: Int(targetArchData.offset)..<Int(targetArchData.offset + targetArchData.size))
-            try extractedData.write(to: URL(fileURLWithPath: executablePath))
-
-            // Update file timestamp to refresh Finder bundle size right away
-            if !appBundlePath.path.isEmpty && appBundlePath.path != "/" {
-                try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: appBundlePath.path)
-            }
-
-            return true
-
-        } catch {
-            print("Mach-O Error: \(error)")
-            return false
+    var wanted: (offset: UInt64, size: UInt64)?
+    for index in 0..<Int(sliceCount) {
+        let entry = index * archEntrySize
+        if bigEndian32(table, entry) == wantedCPUType {
+            wanted = (UInt64(bigEndian32(table, entry + 8)), UInt64(bigEndian32(table, entry + 12)))
+            break
         }
     }
+    // The slice must lie entirely inside the file, after the table. (64-bit sums: the two
+    // 32-bit fields cannot overflow.)
+    guard let slice = wanted, slice.size >= 4, slice.offset >= slicesStart, slice.offset + slice.size <= fileSize else {
+        //            printOS("Mach-O Error: Target architecture not found in binary.")
+        return false
+    }
+
+    var sliceData = Data(count: Int(slice.size))
+    guard sliceData.withUnsafeMutableBytes({ readFully($0, at: slice.offset) }) else { return false }
+
+    // What is kept must itself be a Mach-O file.
+    let machOMagics: Set<UInt32> = [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe]
+    let sliceMagic = (UInt32(sliceData[0]) << 24) | (UInt32(sliceData[1]) << 16) | (UInt32(sliceData[2]) << 8) | UInt32(sliceData[3])
+    guard machOMagics.contains(sliceMagic) else { return false }
+
+    guard sliceData.withUnsafeBytes({ writeFully($0, at: 0) }) else {
+        print("Mach-O Error: could not write the thinned binary (errno \(errno))")
+        return false
+    }
+    guard ftruncate(fd, off_t(slice.size)) == 0 else {
+        print("Mach-O Error: could not shorten the thinned binary (errno \(errno))")
+        return false
+    }
+    return true
 }
 
 // Get the size of different architecture slices in a Mach-O binary

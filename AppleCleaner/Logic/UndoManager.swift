@@ -231,8 +231,9 @@ class FileManagerUndo {
     // Moves files without a shell:
     //  1. through the helper's typed moveItems (root, validated paths) when it is installed;
     //  2. otherwise, or if the helper fails, in-process with FileManager when no protected file is involved;
-    //  3. last resort for protected files without the helper: Authorization Services with fully
-    //     shell-quoted commands (the only remaining shell path).
+    //  3. last resort for protected files without the helper, or on another volume than the
+    //     Trash: Authorization Services with fully shell-quoted commands (the only remaining
+    //     shell path).
     private func executeFileMoves(moves: [(source: String, destination: String)], createDirectory: String?, removeEmptyDirectory: String?, isCLI: Bool, hasProtectedFiles: Bool, isRestore: Bool = false) -> Bool {
         let semaphore = DispatchSemaphore(value: 0)
         var status = false
@@ -240,6 +241,10 @@ class FileManagerUndo {
 
         Task {
             defer { semaphore.signal() }
+
+            // The helper only renames within one volume (it works through open folders and
+            // never copies as root). It refuses such a request before moving anything.
+            var helperRefusedOtherVolume = false
 
             if HelperToolManager.shared.isHelperToolInstalled {
                 let result = await HelperToolManager.shared.moveItems(
@@ -250,13 +255,14 @@ class FileManagerUndo {
                 )
                 if result.0 { status = true; return }
                 printOS("\(errorPrefix): \(result.1)")
+                helperRefusedOtherVolume = result.1.hasPrefix("moveItems:") && result.1.contains("on different volumes")
             }
 
             if isCLI || !hasProtectedFiles {
                 let result = Self.moveInProcess(moves: moves, createDirectory: createDirectory, removeEmptyDirectory: removeEmptyDirectory)
                 status = result.0
                 if !status { printOS("\(errorPrefix): \(result.1)") }
-            } else if !HelperToolManager.shared.isHelperToolInstalled {
+            } else if !HelperToolManager.shared.isHelperToolInstalled || helperRefusedOtherVolume {
                 var commands: [String] = []
                 if let dir = createDirectory { commands.append("/bin/mkdir -p \(shq(dir))") }
                 commands += moves.map { "/bin/mv \(shq($0.source)) \(shq($0.destination))" }
