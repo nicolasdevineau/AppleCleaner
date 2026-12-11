@@ -1387,6 +1387,71 @@ func launchctl(load: Bool, completion: @escaping () -> Void = {}) {
     completion()
 }
 
+// --- Keep Sentinel running from this copy of the app ---
+/// Sentinel is a KeepAlive agent: after AppleCleaner is updated or moved (old copy in the Trash,
+/// Debug build vs /Applications…), launchd keeps the old Sentinel process running until the agent
+/// is registered again. When Sentinel is enabled and a Sentinel process of this user runs from
+/// another path, or from an executable older than the one in this app, register it again so it
+/// restarts from this copy. Does nothing when Sentinel is disabled or not running.
+func refreshSentinelIfStale() async {
+    guard UserDefaults.standard.bool(forKey: "settings.sentinel.enable") else { return }
+
+    let expectedURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/AppleCleanerSentinel")
+    let expectedPath = expectedURL.resolvingSymlinksInPath().path
+    let expectedDate = (try? expectedURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+
+    let stale = runningSentinelProcesses().filter { process in
+        if process.path != expectedPath { return true }
+        if let expectedDate, process.start < expectedDate { return true }
+        return false
+    }
+    guard !stale.isEmpty else { return }
+
+    for process in stale {
+        printOS("Sentinel runs from an outdated copy (\(process.path), pid \(process.pid)), registering it again from \(expectedPath)")
+    }
+
+    let service = SMAppService.agent(plistName: "com.nicolasdevineau.AppleCleanerSentinel.plist")
+    do {
+        try await service.unregister()
+    } catch {
+        printOS("Sentinel refresh: unregister failed: \(error.localizedDescription)")
+    }
+    // Leave launchd a moment to stop the old process before registering again
+    try? await Task.sleep(nanoseconds: 500_000_000)
+    do {
+        try service.register()
+    } catch {
+        printOS("Sentinel refresh: register failed: \(error.localizedDescription)")
+    }
+}
+
+/// Sentinel processes of the current user: pid, executable path and start time.
+private func runningSentinelProcesses() -> [(pid: pid_t, path: String, start: Date)] {
+    var name: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_UID, Int32(bitPattern: getuid())]
+    var length: size_t = 0
+    guard sysctl(&name, u_int(name.count), nil, &length, nil, 0) == 0, length > 0 else { return [] }
+
+    // Some room in case processes start between the two calls
+    length += 16 * MemoryLayout<kinfo_proc>.stride
+    var procs = [kinfo_proc](repeating: kinfo_proc(), count: length / MemoryLayout<kinfo_proc>.stride)
+    guard sysctl(&name, u_int(name.count), &procs, &length, nil, 0) == 0 else { return [] }
+
+    var result: [(pid: pid_t, path: String, start: Date)] = []
+    for proc in procs.prefix(length / MemoryLayout<kinfo_proc>.stride) {
+        let pid = proc.kp_proc.p_pid
+        guard pid > 0 else { continue }
+        var pathBuffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        guard proc_pidpath(pid, &pathBuffer, UInt32(pathBuffer.count)) > 0 else { continue }
+        let path = String(cString: pathBuffer)
+        guard URL(fileURLWithPath: path).lastPathComponent == "AppleCleanerSentinel" else { continue }
+        let startTime = proc.kp_proc.p_un.__p_starttime
+        let start = Date(timeIntervalSince1970: TimeInterval(startTime.tv_sec) + TimeInterval(startTime.tv_usec) / 1_000_000)
+        result.append((pid: pid, path: path, start: start))
+    }
+    return result
+}
+
 func createTarArchive(appState: AppState) {
     // Filter the array to include only paths under /Users/, /Applications/, or /Library/
     let allowedPaths = Array(appState.selectedItems).filter {

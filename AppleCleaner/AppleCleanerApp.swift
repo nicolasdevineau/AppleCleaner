@@ -86,6 +86,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         cleanupAppleCleanerTempDirs()
 
+        // After an update or a move, restart Sentinel from this copy of the app
+        Task {
+            await refreshSentinelIfStale()
+        }
+
     }
 
     func applicationWillTerminate(_ notification: Notification) {}
