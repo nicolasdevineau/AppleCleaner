@@ -18,3 +18,20 @@ Tests/acceptance/run-all.sh /path/to/Build/Products/Release/AppleCleaner.app
 | `askpass-refuses-direct-call.sh` | the hidden `ask-password` subcommand only answers to `/usr/bin/sudo`, and the password notification path is gone |
 
 Each script exits 0 when the check passes and prints the reason when it fails.
+
+## Unit checks (`Tests/unit`)
+
+Small test programs compiled with `swiftc` straight from the sources of the app and of
+the root helper (no Xcode project, no signing, no privileges). They work in scratch
+folders of the temporary directory.
+
+```sh
+Tests/unit/run.sh            # every suite
+Tests/unit/run.sh helper     # one suite: lipo or helper
+```
+
+| Suite | What it covers |
+| --- | --- |
+| `lipo` | thinning one universal binary: result, malformed tables, symbolic links |
+| `helper` | the root helper's path policy, its moves to and from the Trash (symbolic links, journal, overwrite) and its bundle thinning |
+
