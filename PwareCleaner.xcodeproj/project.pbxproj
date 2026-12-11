@@ -56,6 +56,7 @@
 		D0C0FF152F00000700ABCDEF /* FormerNameMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0FF142F00000600ABCDEF /* FormerNameMigration.swift */; };
 		D0C0FF172F00000900ABCDEF /* OrphanedServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C0FF162F00000800ABCDEF /* OrphanedServices.swift */; };
 		C7F539382AF60865007DF1B2 /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7F539372AF60865007DF1B2 /* Utilities.swift */; };
+		D0C0FF172F00000900ABCDEF /* ServicesMenu.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D0C0FF162F00000800ABCDEF /* ServicesMenu.xcstrings */; };
 		C7F8436B2CBF066F00E3E30A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C7F8436A2CBF066F00E3E30A /* Localizable.xcstrings */; };
 		C7FBD9DF2DAD66D500151934 /* AlinFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = C7C90DDD2DA8221B0056769A /* AlinFoundation */; };
 /* End PBXBuildFile section */
@@ -185,6 +186,7 @@
 		D0C0FF142F00000600ABCDEF /* FormerNameMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormerNameMigration.swift; sourceTree = "<group>"; };
 		D0C0FF162F00000800ABCDEF /* OrphanedServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrphanedServices.swift; sourceTree = "<group>"; };
 		C7F539372AF60865007DF1B2 /* Utilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utilities.swift; sourceTree = "<group>"; };
+		D0C0FF162F00000800ABCDEF /* ServicesMenu.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = ServicesMenu.xcstrings; sourceTree = "<group>"; };
 		C7F8436A2CBF066F00E3E30A /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -376,6 +378,7 @@
 				C770B6EC2E78DF9D005A0ABD /* Glass.icon */,
 				C74206E42E79E47400BDDB6A /* Assets.xcassets */,
 				C7F8436A2CBF066F00E3E30A /* Localizable.xcstrings */,
+				D0C0FF162F00000800ABCDEF /* ServicesMenu.xcstrings */,
 				C739C3372EB027A9003639C6 /* askpass.sh */,
 			);
 			path = Resources;
@@ -640,6 +643,7 @@
 				C739C3382EB027A9003639C6 /* askpass.sh in Resources */,
 				C74206E52E79E47400BDDB6A /* Assets.xcassets in Resources */,
 				C7F8436B2CBF066F00E3E30A /* Localizable.xcstrings in Resources */,
+				D0C0FF172F00000900ABCDEF /* ServicesMenu.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -12,7 +12,8 @@ for check in \
     release-has-no-debug-entitlement.sh \
     private-frameworks-are-weak-linked.sh \
     no-expiring-provisioning-profile.sh \
-    askpass-refuses-direct-call.sh
+    askpass-refuses-direct-call.sh \
+    services-menu-is-translated.sh
 do
     echo "== $check"
     "$DIR/$check" "$1" || failed=$((failed + 1))

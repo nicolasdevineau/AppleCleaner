@@ -27,10 +27,22 @@
             "value" : "Hapus Instalasi PwareCleaner"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disinstalla PwareCleaner"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "PwareCleanerでアンインストール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PwareCleaner 제거"
           }
         },
         "pl" : {
@@ -45,6 +57,12 @@
             "value" : "Desinstalar o PwareCleaner"
           }
         },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desinstalar PwareCleaner"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55,6 +73,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odinštalovať PwareCleanerom"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstrani PwareCleaner"
           }
         },
         "tr" : {
