@@ -19,7 +19,7 @@ class ReversePathsSearcher {
     private var fileIcon: [URL: NSImage?] = [:]
     private var fileActivity: [URL: ActivityInfo] = [:]
     private let dispatchGroup = DispatchGroup()
-    private let sortedApps: [AppInfo]
+    private var sortedApps: [AppInfo]
     private let streamingMode: Bool
     private var shouldStop = false
     /// Number of orphans found by the streaming scan. (The old count compared batch sizes
@@ -114,6 +114,25 @@ class ReversePathsSearcher {
 
     func reversePathsSearch(completion: @escaping () -> Void = {}) {
         Task(priority: .high) {
+            // The list handed over by the window is empty while the app list reloads and
+            // partial while it streams in: with such a list, the files of installed apps would
+            // be shown as orphans. The search loads its own complete list, and does not run
+            // without one.
+            let appFolders = fsm.folderPaths
+            let apps = await Task.detached(priority: .userInitiated) {
+                getSortedApps(paths: appFolders, useStreaming: false)
+            }.value
+            guard !apps.isEmpty else {
+                logOS("Error: orphaned files search not run, the list of installed apps could not be loaded.")
+                await MainActor.run {
+                    self.appState?.showProgress = false
+                    GlobalConsoleManager.shared.appendOutput("✗ Orphan search not run: the list of installed apps could not be loaded\n", source: CurrentPage.orphans.title)
+                }
+                completion()
+                return
+            }
+            self.sortedApps = apps
+
             await GlobalConsoleManager.shared.appendOutput("Scanning \(locations.reverse.paths.count) system locations for orphaned files...\n", source: CurrentPage.orphans.title)
 
             if streamingMode {
