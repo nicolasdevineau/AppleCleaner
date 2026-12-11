@@ -8,6 +8,7 @@ failed=0
 for check in \
     cli-orphans-keep-installed-apps.sh \
     cli-uninstall-runs.sh \
+    cli-output-has-no-diagnostics.sh \
     release-has-no-debug-entitlement.sh \
     private-frameworks-are-weak-linked.sh \
     askpass-refuses-direct-call.sh

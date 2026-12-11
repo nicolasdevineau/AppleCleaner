@@ -14,6 +14,7 @@ Tests/acceptance/run-all.sh /path/to/Build/Products/Release/AppleCleaner.app
 | --- | --- |
 | `cli-orphans-keep-installed-apps.sh` | `applecleaner list-orphaned` reports no file named after the bundle identifier of an installed app |
 | `cli-uninstall-runs.sh` | `applecleaner uninstall` and `uninstall-all` run (checked with a path that does not exist, nothing is removed) |
+| `cli-output-has-no-diagnostics.sh` | `applecleaner list-orphaned` prints only its result on standard output, diagnostics go to standard error |
 | `release-has-no-debug-entitlement.sh` | no executable of a Release build carries `com.apple.security.get-task-allow` |
 | `private-frameworks-are-weak-linked.sh` | the three private system frameworks are weak-linked, so the app can start without them |
 | `askpass-refuses-direct-call.sh` | the hidden `ask-password` subcommand only answers to `/usr/bin/sudo`, and the password notification path is gone |
