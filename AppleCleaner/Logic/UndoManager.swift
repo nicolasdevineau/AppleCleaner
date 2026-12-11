@@ -267,11 +267,11 @@ class FileManagerUndo {
                 if let dir = createDirectory { commands.append("/bin/mkdir -p \(shq(dir))") }
                 commands += moves.map { "/bin/mv \(shq($0.source)) \(shq($0.destination))" }
                 if let dir = removeEmptyDirectory { commands.append("/bin/rmdir \(shq(dir))") }
-                let result = try! await runSUCommand(
+                let result = (try? await runSUCommand(
                     commands.joined(separator: " ; "),
                     errorContext: isRestore ? "Undo restore operation failed" : "Undo delete operation failed",
                     throwOnFailure: false
-                )
+                )) ?? (false, "")
                 status = result.0
             }
 

@@ -198,7 +198,7 @@ class IOSAppInstaller {
         let plist = try PropertyListSerialization.propertyList(
             from: infoPlistData,
             format: nil
-        ) as! [String: Any]
+        ) as? [String: Any] ?? [:]
 
         guard let version = plist["CFBundleShortVersionString"] as? String,
               let build = plist["CFBundleVersion"] as? String,
@@ -223,10 +223,11 @@ class IOSAppInstaller {
         }
 
         let data = try Data(contentsOf: metadataPath)
+        // A file that is not a dictionary has no protected metadata: the guard below reports it.
         let plist = try PropertyListSerialization.propertyList(
             from: data,
             format: nil
-        ) as! [String: Any]
+        ) as? [String: Any] ?? [:]
 
         // Extract all fields that must be preserved
         guard let protectedMetadata = plist["protectedMetadata"] as? Data else {
@@ -256,10 +257,10 @@ class IOSAppInstaller {
         // Fetch latest metadata from iTunes API
         let url = URL(string: "https://itunes.apple.com/lookup?id=\(adamID)")!
         let (data, _) = try await URLSession.shared.data(from: url)
-        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
-        let results = json["results"] as! [[String: Any]]
-
-        guard let _ = results.first else {
+        // The answer comes from the network: anything other than the expected shape is a failed lookup.
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let results = json["results"] as? [[String: Any]],
+              results.first != nil else {
             throw IOSAppInstallerError.apiLookupFailed
         }
 

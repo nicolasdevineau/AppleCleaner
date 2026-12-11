@@ -590,11 +590,11 @@ private final class MacOSDownloadObserverWithWorkaround: NSObject, CKDownloadQue
         // 85-90%: Running installer (Script 1)
         // Tools by absolute path: this runs as root, a name looked up in PATH could be another program.
         let installerScript = "/usr/sbin/installer -pkg \(shq(pkgPath)) -target /"
-        let result = try! await runSUCommand(
+        let result = (try? await runSUCommand(
             installerScript,
             errorContext: "Failed to install package",
             throwOnFailure: false
-        )
+        )) ?? (false, "")
 
         progressCallback(0.90, "Configuring App Store receipt...")
 
@@ -612,11 +612,11 @@ private final class MacOSDownloadObserverWithWorkaround: NSObject, CKDownloadQue
             /usr/sbin/chown 0:0 \(shq(receiptDestPath))
             """
 
-            let receiptResult = try! await runSUCommand(
+            let receiptResult = (try? await runSUCommand(
                 receiptScript,
                 errorContext: "Failed to configure App Store receipt",
                 throwOnFailure: false
-            )
+            )) ?? (false, "")
 
             if receiptResult.0 {
                 // Force immediate Spotlight re-indexing

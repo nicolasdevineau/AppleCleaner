@@ -32,8 +32,8 @@ public class FileWatcher {
         eventIds: UnsafePointer<FSEventStreamEventId>
     ) in
         let fileSystemWatcher = Unmanaged<FileWatcher>.fromOpaque(contextInfo!).takeUnretainedValue()
-        let paths = Unmanaged<CFArray>.fromOpaque(eventPaths).takeUnretainedValue() as! [String]
-        (0..<numEvents).indices.forEach { index in
+        guard let paths = Unmanaged<CFArray>.fromOpaque(eventPaths).takeUnretainedValue() as? [String] else { return }
+        (0..<min(numEvents, paths.count)).forEach { index in
             fileSystemWatcher.callback?(FileWatcherEvent(eventIds[index], paths[index], eventFlags[index]))
         }
     }

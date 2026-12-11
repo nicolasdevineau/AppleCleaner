@@ -1944,7 +1944,8 @@ class HomebrewController: ObservableObject {
     func calculateCacheSize() async -> (bytes: Int64, formatted: String) {
         // Wrapper around runCleanup with dry-run mode
         // Returns size of cleanable cache without actually deleting anything
-        return try! await runCleanup(dryRun: true) ?? (0, "0 bytes")
+        // A failed dry run means the size is unknown, not that the app should stop.
+        return (try? await runCleanup(dryRun: true)) ?? (0, "0 bytes")
     }
 
     func calculateFormulaSize(name: String, version: String) async -> (Int64, String) {

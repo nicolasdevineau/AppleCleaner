@@ -61,6 +61,16 @@ class SparkleUpdateOperation: Operation, @unchecked Sendable {
                 }
             )
 
+            guard let driver else {
+                // The bundle cannot be read: report the update as failed and let the operation end.
+                let error = NSError(domain: "SparkleUpdate", code: 1, userInfo: [
+                    NSLocalizedDescriptionKey: "Could not read the app at \(app.appInfo.path.path)"
+                ])
+                completionCallback(false, error)
+                semaphore.signal()
+                return
+            }
+
             driver.startUpdate()
         }
 

@@ -27,13 +27,14 @@ class SparkleUpdateDriver: NSObject, SPUUserDriver, SPUUpdaterDelegate, @uncheck
 
     // MARK: - Initialization
 
-    init(appInfo: AppInfo,
-         includePreReleases: Bool,
-         cachedAppcastItem: SUAppcastItem?,
-         progressCallback: @escaping (Double, UpdateStatus) -> Void,
-         completionCallback: @escaping (Bool, Error?) -> Void) {
+    /// Fails when the app's bundle cannot be read (moved or deleted since the check).
+    init?(appInfo: AppInfo,
+          includePreReleases: Bool,
+          cachedAppcastItem: SUAppcastItem?,
+          progressCallback: @escaping (Double, UpdateStatus) -> Void,
+          completionCallback: @escaping (Bool, Error?) -> Void) {
         guard let bundle = Bundle(url: appInfo.path) else {
-            fatalError("Could not create bundle for app at \(appInfo.path)")
+            return nil
         }
         self.appBundle = bundle
         self.includePreReleases = includePreReleases

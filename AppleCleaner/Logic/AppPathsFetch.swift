@@ -587,8 +587,9 @@ class AppPathFinder {
             query.stop()
             results = query.results.compactMap {
                 ($0 as? NSMetadataItem)?.value(forAttribute: kMDItemPath as String)
-            }.compactMap {
-                URL(fileURLWithPath: $0 as! String)
+            }.compactMap { item -> URL? in
+                guard let path = item as? String else { return nil }
+                return URL(fileURLWithPath: path)
             }
 
             // Post-filter: Only for Strict level
