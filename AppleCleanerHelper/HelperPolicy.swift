@@ -92,6 +92,10 @@ enum TrashJournal {
         return "\(st.st_dev):\(st.st_ino)"
     }
 
+    static func load(file: String, formerFile: String) -> [String: Entry] {
+        return [:]
+    }
+
     static func load() -> [String: Entry] {
         guard let data = FileManager.default.contents(atPath: file),
               let raw = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: [String: String]]

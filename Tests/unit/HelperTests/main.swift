@@ -204,4 +204,25 @@ for rejectDebuggable in [false, true] {
 }
 
 try? fm.removeItem(atPath: scratch)
+// MARK: Journal kept under the former name (AppleCleanerHelper, former name)
+
+do {
+    let current = scratch + "/journal-current.plist"
+    let former = scratch + "/journal-former.plist"
+    let formerRaw = ["/Users/a/.Trash/x": ["original": "/Applications/X.app", "fileID": "1:2"]]
+    try! PropertyListSerialization.data(fromPropertyList: formerRaw, format: .binary, options: 0)
+        .write(to: URL(fileURLWithPath: former))
+    let taken = TrashJournal.load(file: current, formerFile: former)
+    check(taken["/Users/a/.Trash/x"] == TrashJournal.Entry(original: "/Applications/X.app", fileID: "1:2"),
+          "journal: without its own journal the helper reads the one kept under the former name")
+    let currentRaw = ["/Users/a/.Trash/y": ["original": "/Applications/Y.app", "fileID": "3:4"]]
+    try! PropertyListSerialization.data(fromPropertyList: currentRaw, format: .binary, options: 0)
+        .write(to: URL(fileURLWithPath: current))
+    let own = TrashJournal.load(file: current, formerFile: former)
+    check(own.count == 1 && own["/Users/a/.Trash/y"] != nil,
+          "journal: once it has its own journal the former one is ignored")
+    check(TrashJournal.load(file: scratch + "/none1", formerFile: scratch + "/none2").isEmpty,
+          "journal: no journal at all gives an empty journal")
+}
+
 finishTests()

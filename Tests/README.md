@@ -30,16 +30,18 @@ folders of the temporary directory.
 
 ```sh
 Tests/unit/run.sh            # every suite
-Tests/unit/run.sh helper     # one suite: lipo, helper, deeplink, orphans or sentinel-swift6
+Tests/unit/run.sh helper     # one suite: lipo, helper, deeplink, orphans, migration, sentinel-swift6 or branding
 ```
 
 | Suite | What it covers |
 | --- | --- |
 | `lipo` | thinning one universal binary: result, malformed tables, symbolic links |
-| `helper` | the root helper's path policy, its moves to and from the Trash (symbolic links, journal, overwrite) and its bundle thinning |
+| `helper` | the root helper's path policy, its moves to and from the Trash (symbolic links, journal, overwrite, journal kept under the former name) and its bundle thinning |
 | `deeplink` | the `applecleaner://` links sent to the app keep paths that contain `&`, `#`, `?`, spaces or accents |
 | `orphans` | the rules that keep out of the orphan list a publisher's folder and the files of apps with a short name |
+| `migration` | the settings and the delete history kept under the former name are taken over once, without overwriting |
 | `sentinel-swift6` | Sentinel compiles in the Swift 6 language mode (data races are compile errors there) |
+| `branding` | no file name or text uses the former name and the icon has no apple (Apple's trademark guidelines, item 3) |
 
 
 ## Automatic runs (`.github/workflows/checks.yml`)

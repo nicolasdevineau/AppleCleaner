@@ -3,12 +3,12 @@
 # They exercise the sources of the app and of the root helper directly, in scratch folders,
 # without privileges.
 #
-# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans|sentinel-swift6]...   (default: all)
+# usage: Tests/unit/run.sh [lipo|helper|deeplink|orphans|migration|sentinel-swift6|branding]...   (default: all)
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans sentinel-swift6
+[ "$#" -gt 0 ] || set -- lipo helper deeplink orphans migration sentinel-swift6 branding
 failed=0
 
 build_and_run() {
@@ -52,6 +52,16 @@ for suite in "$@"; do
                 "$ROOT/AppleCleaner/Logic/OrphanMatching.swift" \
                 "$ROOT/Tests/unit/Support/TestSupport.swift" \
                 "$ROOT/Tests/unit/OrphanMatchingTests/main.swift"
+            ;;
+        migration)
+            build_and_run FormerNameMigrationTests \
+                "$ROOT/AppleCleaner/Logic/FormerNameMigration.swift" \
+                "$ROOT/Tests/unit/Support/TestSupport.swift" \
+                "$ROOT/Tests/unit/FormerNameMigrationTests/main.swift"
+            ;;
+        branding)
+            echo "== Branding (no Apple trademark in the name or the icon)"
+            "$ROOT/Tests/unit/branding.sh" || failed=$((failed + 1))
             ;;
         sentinel-swift6)
             # Not a test program: Sentinel must compile in the Swift 6 language mode, where
