@@ -203,7 +203,6 @@ for rejectDebuggable in [false, true] {
     check(text.contains("get-task-allow") == rejectDebuggable, "requirement: debuggable clients are refused only when asked")
 }
 
-try? fm.removeItem(atPath: scratch)
 // MARK: Journal kept under the former name (AppleCleanerHelper)
 
 do {
@@ -225,4 +224,5 @@ do {
           "journal: no journal at all gives an empty journal")
 }
 
+try? fm.removeItem(atPath: scratch)
 finishTests()
